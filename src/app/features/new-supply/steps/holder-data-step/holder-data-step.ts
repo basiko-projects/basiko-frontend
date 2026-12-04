@@ -41,6 +41,20 @@ export class HolderDataStep implements OnInit {
   @Input() initialData: Partial<HolderData> | null = null;
   /** true = hay cambio de titularidad → se exige PreviousHolderDni si el titular no es empresa */
   @Input() isHolderChange = false;
+  /** Valores que leyó la IA de la factura — los campos que aún los conservan se marcan para revisarlos */
+  @Input() aiValues: Partial<HolderData> | null = null;
+
+  private norm(v: unknown): string { return String(v ?? '').replace(/\s+/g, '').toUpperCase(); }
+
+  isAi(key: keyof HolderData): boolean {
+    const v = this.aiValues?.[key];
+    return !!this.norm(v) && this.norm(v) === this.norm(this.holderData[key]);
+  }
+
+  get hasAi(): boolean {
+    return !!this.aiValues && Object.values(this.aiValues).some(v => !!this.norm(v));
+  }
+
   /** No se llama "submit": colisiona con el evento nativo del <form> interno y hace bubbling hacia el padre */
   @Output() submitted = new EventEmitter<HolderData>();
 

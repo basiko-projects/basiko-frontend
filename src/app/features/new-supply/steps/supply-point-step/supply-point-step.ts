@@ -14,6 +14,20 @@ import { BasikoLoader } from '../../../../shared/components/basiko-loader/basiko
 export class SupplyPointStep implements OnInit {
   @Input() selectedSupply: SupplyKind = null;
   @Input() initialData: Partial<SupplyPointData> | null = null;
+
+  /** Valores que leyó la IA de la factura — los campos que aún los conservan se marcan para revisarlos */
+  @Input() aiValues: Partial<SupplyPointData> | null = null;
+
+  private norm(v: unknown): string { return String(v ?? '').replace(/\s+/g, '').toUpperCase(); }
+
+  isAi(key: keyof SupplyPointData): boolean {
+    const v = this.aiValues?.[key];
+    return !!this.norm(v) && this.norm(v) === this.norm(this.supplyPointData[key]);
+  }
+
+  get hasAi(): boolean {
+    return !!this.aiValues && Object.values(this.aiValues).some(v => !!this.norm(v));
+  }
   /** No se llama "submit": colisiona con el evento nativo del <form> interno y hace bubbling hacia el padre */
   @Output() submitted = new EventEmitter<SupplyPointData>();
 

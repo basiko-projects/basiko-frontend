@@ -1,7 +1,11 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe, CurrencyPipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toDateParam } from '../../shared/utils/date-param';
+import { downloadXlsx } from '../../shared/utils/xlsx';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs/operators';
+import { forkJoin, of } from 'rxjs';
+import { finalize, map, switchMap } from 'rxjs/operators';
 import { SuppliesService } from '../../core/services/supplies.service';
 import { Supply, SupplyStatus, CategoryCode, ExternalSubmissionStatus } from '../../core/models/supply.model';
 import { SelectModule } from 'primeng/select';
@@ -12,7 +16,8 @@ import { PopoverModule, Popover } from 'primeng/popover';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { DataTableComponent, DataTableColumn, SortOption } from '../../shared/components/data-table/data-table';
+import { DataTableComponent, DataTableColumn } from '../../shared/components/data-table/data-table';
+import { SupplyDetail } from './supply-detail/supply-detail';
 import { BasikoLoader } from '../../shared/components/basiko-loader/basiko-loader';
 import { Icon, IconName } from '../../shared/components/icon/icon';
 
@@ -20,15 +25,17 @@ import { Icon, IconName } from '../../shared/components/icon/icon';
   selector: 'app-supplies',
   standalone: true,
   imports: [
-    DatePipe, CurrencyPipe, FormsModule,
+    FormsModule,
     SelectModule, DatePickerModule, TooltipModule, ButtonModule, PopoverModule, ConfirmDialogModule, ToastModule,
-    DataTableComponent, BasikoLoader, Icon,
+    DataTableComponent, BasikoLoader, Icon, RouterLink, SupplyDetail,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './supplies.html',
 })
 export class SuppliesComponent implements OnInit {
   private svc     = inject(SuppliesService);
+  private route   = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
   private confirm = inject(ConfirmationService);
   private msg     = inject(MessageService);
 
@@ -36,6 +43,72 @@ export class SuppliesComponent implements OnInit {
   total       = 0;
   totalPages  = 1;
   loading     = signal(true);
+
+  typeLabel(t: string): string {
+    const m: Record<string, string> = { LUZ: 'Luz', GAS: 'Gas', MOVIL: 'Móvil', INTERNET: 'Internet' };
+    return m[t] ?? t;
+  }
+
+  // ── Exportar a Excel ────────────────────────────────────
+  exporting = signal(false);
+
+  /** Descarga en .xlsx todos los suministros que cumplen los filtros actuales (no solo la página visible) */
+  exportExcel() {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    const filters = {
+      status:      this.filterStatus   ?? undefined,
+      serviceType: this.filterCategory ?? undefined,
+      dateFrom:    this.dateFrom ? toDateParam(this.dateFrom) : undefined,
+      dateTo:      this.dateTo   ? toDateParam(this.dateTo)   : undefined,
+    };
+    const PAGE = 100;
+    this.svc.getAll({ ...filters, page: 1, pageSize: PAGE }).pipe(
+      switchMap(first => {
+        const pages = Math.max(1, first.totalPages ?? Math.ceil((first.totalCount ?? 0) / PAGE));
+        if (pages <= 1) return of(first.items ?? []);
+        const rest = Array.from({ length: pages - 1 }, (_, i) => this.svc.getAll({ ...filters, page: i + 2, pageSize: PAGE }));
+        return forkJoin(rest).pipe(map(rs => [...(first.items ?? []), ...rs.flatMap(r => r.items ?? [])]));
+      }),
+      finalize(() => this.exporting.set(false)),
+    ).subscribe({
+      next: rows => {
+        if (!rows.length) {
+          this.msg.add({ severity: 'info', summary: 'Nada que exportar', detail: 'No hay suministros con los filtros actuales.' });
+          return;
+        }
+        const d = new Date();
+        const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        downloadXlsx<Supply>(`suministros-${stamp}`, 'Suministros', [
+          { header: 'Cliente',         value: s => s.holderName,                 width: 28 },
+          { header: 'DNI / NIF',       value: s => s.holderDni,                  width: 14 },
+          { header: 'Estado',          value: s => this.statusLabel(s.status),   width: 22 },
+          { header: 'Colaborador',     value: s => s.userFullName,               width: 24 },
+          { header: 'Tipo',            value: s => this.typeLabel(s.serviceType), width: 10 },
+          { header: 'Tarifa',          value: s => s.tariffCode || s.serviceName, width: 22 },
+          { header: 'Email',           value: s => s.holderEmail,                width: 28 },
+          { header: 'Teléfono',        value: s => s.holderPhone,                width: 14 },
+          { header: 'CUPS',            value: s => s.cups,                       width: 24 },
+          { header: 'Dirección',       value: s => [s.street, s.floor, s.door].filter(Boolean).join(', '), width: 32 },
+          { header: 'CP',              value: s => s.postalCode,                 width: 8 },
+          { header: 'Localidad',       value: s => s.locality,                   width: 18 },
+          { header: 'Provincia',       value: s => s.province,                   width: 16 },
+          { header: 'Ahorro estimado', value: s => s.estimatedSavings,           width: 16, type: 'eur' },
+          { header: 'Fecha de alta',   value: s => s.createdAt,                  width: 14, type: 'date' },
+          { header: 'Fecha optimizado', value: s => s.optimizedAt,               width: 16, type: 'date' },
+        ], rows);
+      },
+      error: () => this.msg.add({ severity: 'error', summary: 'Error', detail: 'No se pudo exportar. Inténtalo de nuevo.' }),
+    });
+  }
+
+  initials(name: string): string {
+    return (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  }
+  statusDot(status: string): string {
+    const m: Record<string, string> = { Optimized: 'var(--sx-green)', InProgress: '#D97706', Cancelled: 'var(--sx-red)' };
+    return m[status] ?? '#94A3B8';
+  }
   loadError   = '';
   page        = 1;
   pageSize    = 10;
@@ -55,22 +128,14 @@ export class SuppliesComponent implements OnInit {
 
   get tableColumns(): DataTableColumn[] {
     return [
-      { key: 'user',    label: 'Nombre' },
-      { key: 'email',   label: 'Correo' },
-      { key: 'phone',   label: 'Teléfono' },
-      { key: 'dni',     label: 'DNI' },
-      { key: 'commercial', label: 'Comercial' },
-      { key: 'type',    label: 'Tipo',       align: 'center', filterIcon: true, filterActive: this.filterCategory !== null },
-      { key: 'tariff',  label: 'Tarifa' },
-      { key: 'status',  label: 'Estado',     align: 'center', filterIcon: true, filterActive: this.filterStatus !== null },
+      { key: 'user',       label: 'Cliente' },
+      { key: 'dni',        label: 'DNI' },
+      { key: 'status',     label: 'Estado',      align: 'center', filterIcon: true, filterActive: this.filterStatus !== null },
+      { key: 'commercial', label: 'Colaborador' },
+      { key: 'type',       label: 'Tipo',        align: 'center', filterIcon: true, filterActive: this.filterCategory !== null },
       { key: 'detail',  label: '',           align: 'center', width: '60px' },
     ];
   }
-
-  tableSortOptions: SortOption[] = [
-    { label: 'Más recientes', value: 'newest' },
-    { label: 'Más antiguos',  value: 'oldest' },
-  ];
 
   statusOpts = [
     { label: 'Pendiente verificación', value: 'PendingIdentityVerification' },
@@ -87,7 +152,15 @@ export class SuppliesComponent implements OnInit {
     { label: 'Internet', value: 'INTERNET' },
   ];
 
-  ngOnInit() { this.load(); }
+  ngOnInit() {
+    // Los filtros pueden venir del menú lateral (?status=…&type=…)
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(q => {
+      this.filterStatus   = (q.get('status') as SupplyStatus | null) ?? null;
+      this.filterCategory = (q.get('type') as CategoryCode | null) ?? null;
+      this.page = 1;
+      this.load();
+    });
+  }
 
   load() {
     this.loading.set(true);
@@ -97,8 +170,8 @@ export class SuppliesComponent implements OnInit {
       pageSize:    this.pageSize,
       status:      this.filterStatus   ?? undefined,
       serviceType: this.filterCategory ?? undefined,
-      dateFrom:    this.dateFrom ? this.dateFrom.toISOString().split('T')[0] : undefined,
-      dateTo:      this.dateTo   ? this.dateTo.toISOString().split('T')[0]   : undefined,
+      dateFrom:    this.dateFrom ? toDateParam(this.dateFrom) : undefined,
+      dateTo:      this.dateTo   ? toDateParam(this.dateTo)   : undefined,
     }).pipe(finalize(() => this.loading.set(false))).subscribe({
       next:  r => { this.items = r.items ?? []; this.total = r.totalCount ?? 0; this.totalPages = r.totalPages ?? 1; },
       error: e => {
@@ -145,7 +218,6 @@ export class SuppliesComponent implements OnInit {
   }
 
   onPageChange(p: number)        { this.page = p; this.load(); }
-  onSortChange(_sort: string)    { this.page = 1; this.load(); }
   onPageSizeChange(size: number) { this.pageSize = size; this.page = 1; this.load(); }
 
   onFilterIconClick(e: { key: string; event: Event }, tipoPop: Popover, estadoPop: Popover) {
@@ -174,29 +246,6 @@ export class SuppliesComponent implements OnInit {
     return active
       ? `${base} bg-sx-primary-bg border-sx-primary text-sx-primary`
       : `${base} border-sx-border-2 bg-sx-surface text-sx-text-3 hover:bg-sx-surface-2 hover:text-sx-primary`;
-  }
-
-  typeBadgeClasses(type: string): string {
-    const base = 'inline-flex items-center gap-1 py-[3px] px-2.5 rounded-lg text-[0.7rem] font-semibold tracking-wide border';
-    const variants: Record<string, string> = {
-      luz:      'bg-[rgba(251,191,36,.12)] text-[#B8860B] border-[rgba(251,191,36,.3)]',
-      gas:      'bg-[rgba(249,115,22,.12)] text-[#C2540A] border-[rgba(249,115,22,.3)]',
-      movil:    'bg-[rgba(139,92,246,.12)] text-[#7C5CDE] border-[rgba(139,92,246,.3)]',
-      internet: 'bg-[rgba(0,116,255,.12)] text-sx-primary-btn border-[rgba(0,116,255,.3)]',
-    };
-    return `${base} ${variants[type.toLowerCase()] ?? variants['internet']}`;
-  }
-
-  statusBadgeClasses(status: string): string {
-    const base = 'inline-flex items-center py-1 px-3 rounded-lg text-[0.7rem] font-semibold border-none cursor-pointer uppercase tracking-wider';
-    const variants: Record<string, string> = {
-      pendingidentityverification: 'bg-[rgba(100,116,139,.1)] text-sx-text-2',
-      pending:                     'bg-[rgba(100,116,139,.1)] text-sx-text-2',
-      inprogress:                  'bg-[rgba(217,119,6,.12)] text-[#B45309]',
-      optimized:                   'bg-[rgba(22,163,74,.12)] text-sx-green',
-      cancelled:                   'bg-[rgba(220,38,38,.1)] text-sx-red',
-    };
-    return `${base} ${variants[status.toLowerCase()] ?? variants['pending']} disabled:opacity-60 disabled:cursor-not-allowed`;
   }
 
   /** Transiciones válidas desde cada estado — reflejan lo que el backend realmente acepta (complete solo desde InProgress, cancel en cualquier estado salvo ya cancelado) */

@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, effect, inject, signal } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataTableComponent, DataTableColumn } from '../../shared/components/data-table/data-table';
 import { Icon } from '../../shared/components/icon/icon';
@@ -20,10 +20,12 @@ interface GeneratedInvoice {
 const PAGE_SIZE = 10;
 const GENERIC_ERROR = 'Ocurrió un error inesperado. Por favor intenta de nuevo más tarde.';
 
+import { InitialsPipe } from '../../shared/utils/initials.pipe';
+
 @Component({
   selector: 'app-billing',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, DataTableComponent, BasikoLoader, Icon],
+  imports: [InitialsPipe, NgTemplateOutlet, CurrencyPipe, DatePipe, FormsModule, DataTableComponent, BasikoLoader, Icon],
   templateUrl: './billing.html',
 })
 export class BillingComponent implements OnInit, OnDestroy {
@@ -217,12 +219,12 @@ export class BillingComponent implements OnInit, OnDestroy {
     return percentChange >= 0 ? `${base} bg-sx-green-bg text-sx-green` : `${base} bg-sx-red-bg text-sx-red`;
   }
 
+  serviceLabel(t: string): string {
+    return ({ LUZ: 'Luz', GAS: 'Gas', MOVIL: 'Móvil', INTERNET: 'Internet' } as Record<string, string>)[t] ?? t;
+  }
+
   pendingStatusLabel(status: string): string {
     return status === 'Cancelled' ? 'Cancelado' : 'Activo';
   }
 
-  pendingStatusClasses(status: string): string {
-    const base = 'inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold';
-    return status === 'Cancelled' ? `${base} bg-sx-red-bg text-sx-red` : `${base} bg-sx-green-bg text-sx-green`;
-  }
 }

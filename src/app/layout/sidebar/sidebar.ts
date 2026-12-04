@@ -1,7 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { Icon, IconName } from '../../shared/components/icon/icon';
+import { FiscalProfileDialogService } from '../../shared/services/fiscal-profile-dialog.service';
+import { HelpDialogService } from '../../shared/services/help-dialog.service';
 
 interface NavItem {
   label: string;
@@ -19,7 +21,18 @@ interface NavItem {
   templateUrl: './sidebar.html',
 })
 export class SidebarComponent {
-  auth = inject(AuthService);
+  auth          = inject(AuthService);
+  profileDialog = inject(FiscalProfileDialogService);
+  help          = inject(HelpDialogService);
+  menuOpen      = signal(false);
+
+  toggleMenu(e: Event) {
+    e.stopPropagation();
+    this.menuOpen.update(v => !v);
+  }
+
+  @HostListener('document:click')
+  onDocumentClick() { this.menuOpen.set(false); }
 
   commercialItems: NavItem[] = [
     { label: 'Panel de control',  icon: 'arrows-pointing-in', iconSet: 'hero', route: '/dashboard' },

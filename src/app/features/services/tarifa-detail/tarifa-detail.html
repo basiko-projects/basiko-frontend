@@ -1,8 +1,8 @@
-<div class="max-w-250" style="font-family: Inter, system-ui, sans-serif;">
+<div class="max-w-250">
 
   <!-- Back -->
   <button
-    class="inline-flex items-center gap-1.5 py-1.75 px-3.5 mb-5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 text-xs cursor-pointer transition-all hover:border-sx-border-2 hover:text-sx-primary"
+    class="inline-flex items-center gap-1.5 py-1.75 px-3.5 mb-5 rounded-full border border-sx-border-2 bg-white text-sx-text-2 text-xs cursor-pointer hover:border-sx-border-2 hover:text-sx-primary transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
     (click)="goBack()">
     <app-icon name="arrow-left" svgClass="w-3.5 h-3.5" /> Volver a tarifas
   </button>
@@ -16,13 +16,13 @@
   <!-- Header -->
   <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
     <div class="flex items-center gap-3">
-      <span class="inline-flex items-center gap-1.5 py-1.25 px-3 rounded-lg text-xs font-semibold font-mono"
+      <span class="inline-flex items-center gap-1.5 py-1.25 px-3 rounded-full text-xs font-semibold font-mono"
         [style.background]="typeBg" [style.color]="typeColor" [style.border]="'1px solid ' + typeBorder">
         <app-icon [name]="typeIcon" svgClass="w-2.75 h-2.75" />
         {{ d.tariffCode || d.serviceType }}
       </span>
       <div>
-        <h1 class="text-lg font-semibold text-sx-text m-0">{{ d.name }}</h1>
+        <h1 class="text-[clamp(1.6rem,2.6vw,2rem)] font-semibold text-sx-text m-0 tracking-[-0.035em] leading-[1.1]">{{ d.name }}</h1>
       </div>
     </div>
     <div class="flex items-center gap-2">
@@ -30,7 +30,7 @@
         {{ d.isActive ? 'Activa' : 'Inactiva' }}
       </span>
       <button
-        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 text-xs cursor-pointer transition-all hover:border-sx-border-2 hover:text-sx-text hover:bg-sx-surface-2"
+        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-full border border-sx-border-2 bg-white text-sx-text-2 text-xs cursor-pointer hover:border-sx-border-2 hover:text-sx-text hover:bg-sx-surface-2 transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
         (click)="showEditForm = true">
         <app-icon name="pencil" svgClass="w-4 h-4" /> Editar tarifa
       </button>
@@ -54,7 +54,7 @@
       <div class="flex items-center justify-between mb-3.5">
         <span class="text-sm font-semibold text-sx-text">Productos</span>
         <button
-          class="inline-flex items-center gap-1.5 py-1.75 px-3 rounded-lg bg-sx-primary-btn text-white border-none text-xs font-medium cursor-pointer transition-colors hover:bg-sx-primary"
+          class="inline-flex items-center gap-1.5 py-1.75 px-3 rounded-full bg-sx-primary text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary-btn transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
           (click)="showProductoLuz = true">
           <app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nuevo producto
         </button>
@@ -141,7 +141,7 @@
       <div class="flex items-center justify-between mb-3.5">
         <span class="text-sm font-semibold text-sx-text">Potencia BOE</span>
         <button
-          class="inline-flex items-center gap-1.5 py-1.75 px-3 rounded-lg bg-sx-primary-btn text-white border-none text-xs font-medium cursor-pointer transition-colors hover:bg-sx-primary"
+          class="inline-flex items-center gap-1.5 py-1.75 px-3 rounded-full bg-sx-primary text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary-btn transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
           (click)="showBoe = true">
           <app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nuevo período BOE
         </button>
@@ -192,7 +192,7 @@
       <div class="flex items-center justify-between mb-3.5">
         <span class="text-sm font-semibold text-sx-text">Reparto OMIE</span>
         <button
-          class="inline-flex items-center gap-1.5 py-1.75 px-3 rounded-lg bg-sx-primary-btn text-white border-none text-xs font-medium cursor-pointer transition-colors hover:bg-sx-primary"
+          class="inline-flex items-center gap-1.5 py-1.75 px-3 rounded-full bg-sx-primary text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary-btn transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
           (click)="showOmie = true">
           <app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nueva distribución
         </button>
@@ -258,42 +258,42 @@
       </div>
       @if (d.mobileDetail) {
       <div class="grid grid-cols-3 gap-3">
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Cuota mensual</span><span
             class="text-sm font-semibold text-sx-text">{{ d.mobileDetail.monthlyFee }} €</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Datos</span><span
             class="text-sm font-semibold text-sx-text">{{ d.mobileDetail.dataGb ?? '∞' }} GB</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Minutos voz</span><span
             class="text-sm font-semibold text-sx-text">{{ d.mobileDetail.voiceMinutes ?? 'Ilimitados' }}</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Red</span><span
             class="text-sm font-semibold text-sx-text">{{ d.mobileDetail.network }}</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Permanencia</span><span
             class="text-sm font-semibold text-sx-text">{{ d.mobileDetail.permanenceMonths ?? 0 }} meses</span></div>
       </div>
       }
       @if (d.internetDetail) {
       <div class="grid grid-cols-3 gap-3">
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Cuota mensual</span><span
             class="text-sm font-semibold text-sx-text">{{ d.internetDetail.monthlyFee }} €</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Bajada</span><span
             class="text-sm font-semibold text-sx-text">{{ d.internetDetail.speedDownMbps }} Mbps</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Subida</span><span
             class="text-sm font-semibold text-sx-text">{{ d.internetDetail.speedUpMbps }} Mbps</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Tecnología</span><span
             class="text-sm font-semibold text-sx-text">{{ d.internetDetail.technology }}</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Router</span><span
             class="text-sm font-semibold text-sx-text">{{ d.internetDetail.routerIncluded ? 'Incluido' : 'No incluido'
             }}</span></div>
-        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 p-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">TV</span><span
             class="text-sm font-semibold text-sx-text">{{ d.internetDetail.includesTv ? 'Incluida' : 'No incluida'
             }}</span></div>

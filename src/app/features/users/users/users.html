@@ -7,11 +7,11 @@
 
 @if (loadError) {
 <div
-  class="flex items-center gap-3 py-3 px-4 mb-4 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.85rem]">
+  class="flex items-center gap-3 py-3 px-4 mb-4 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-[0.85rem]">
   <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
   <span>{{ loadError }}</span>
   <button
-    class="ml-auto bg-transparent border border-sx-red text-sx-red rounded-lg py-1 px-2.5 text-[0.8rem] cursor-pointer flex items-center gap-1"
+    class="ml-auto bg-white border-none shadow-[inset_0_0_0_1px_rgba(220,53,69,0.3)] text-sx-red rounded-full py-1 px-3 text-[0.8rem] cursor-pointer flex items-center gap-1"
     (click)="load()"><app-icon name="arrow-path" svgClass="w-4 h-4" /> Reintentar</button>
 </div>
 }
@@ -19,11 +19,26 @@
 <!-- Shared table -->
 <app-data-table title="Usuarios" subtitle="Todos los usuarios registrados en la plataforma" [columns]="tableColumns"
   [rows]="items" [total]="total" [page]="page" [pageSize]="pageSize" [loading]="loading()" [rowTemplate]="rowTpl"
-  emptyMessage="No hay usuarios con los filtros aplicados" (pageChange)="onPageChange($event)"
+  emptyMessage="Todavía no hay usuarios" emptyFilteredMessage="Ningún usuario coincide con la búsqueda o los filtros" (pageChange)="onPageChange($event)"
   (pageSizeChange)="onPageSizeChange($event)"
   (filterIconClick)="onFilterIconClick($event, rolPop, estadoPop, verificadoPop)">
   <p-button dtActions label="Nuevo usuario" icon="pi pi-user-plus" size="small" (onClick)="formVisible = true" />
 </app-data-table>
+
+<!-- Menú de acciones de un usuario -->
+<p-popover #actMenu (onHide)="menuUser.set(null)">
+  @if (menuUser(); as m) {
+  <div class="ua-menu">
+    <button class="ua-item" (click)="openEdit(m); actMenu.hide()"><app-icon name="pencil" svgClass="w-4 h-4" /> Editar usuario</button>
+    @if (m.role === 'Collaborator') {
+    <button class="ua-item" (click)="openFiscalProfile(m); actMenu.hide()"><app-icon name="identification" svgClass="w-4 h-4" /> Datos fiscales</button>
+    <button class="ua-item" (click)="openBilling(m); actMenu.hide()"><app-icon name="document-text" svgClass="w-4 h-4" /> Ver facturación</button>
+    }
+    <span class="ua-menu-sep"></span>
+    <button class="ua-item ua-item--danger" (click)="confirmDelete(m); actMenu.hide()"><app-icon name="trash" svgClass="w-4 h-4" /> Eliminar</button>
+  </div>
+  }
+</p-popover>
 
 <!-- Filter popovers -->
 <p-popover #rolPop>
@@ -53,52 +68,37 @@
 <!-- Row template -->
 <ng-template #rowTpl let-u>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12">
-    <div class="flex flex-col gap-0.5">
-      <span class="font-semibold text-sm text-sx-text">{{ u.fullName }}</span>
-      <span class="text-[0.73rem] text-sx-text-3">{{ u.email }}</span>
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="dt-avatar bg-sx-surface-2 text-sx-text-2">{{ u.fullName | initials }}</span>
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <span class="font-medium text-sm text-sx-text">{{ u.fullName }}</span>
+        <span class="text-[0.73rem] text-sx-text-3">{{ u.email }}</span>
+      </div>
     </div>
   </td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2 tabular-nums">{{ u.phone ||
     '—' }}</td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
-    <select [class]="roleSelectClasses(u.role)" [ngModel]="u.role" (ngModelChange)="onRoleChange(u, $event)">
-      @for (o of roleOpts; track o.value) {
-      <option [ngValue]="o.value">{{ o.label }}</option>
-      }
-    </select>
+    <span class="inline-flex items-center gap-1">
+      <select class="dt-status-plain" [ngModel]="u.role" (ngModelChange)="onRoleChange(u, $event)" aria-label="Rol">
+        @for (o of roleOpts; track o.value) {
+        <option [ngValue]="o.value">{{ o.label }}</option>
+        }
+      </select>
+      <app-icon name="chevron-down" svgClass="w-3 h-3 text-sx-text-3" />
+    </span>
   </td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
-    <p-tag [value]="u.isActive ? 'Activo' : 'Inactivo'" [severity]="u.isActive ? 'success' : 'danger'" />
+    <span class="dt-dot" [class]="u.isActive ? 'is-green' : 'is-red'">{{ u.isActive ? 'Activo' : 'Inactivo' }}</span>
   </td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
-    <p-tag [value]="u.isVerified ? 'Verificado' : 'Pendiente'" [severity]="u.isVerified ? 'success' : 'warn'" />
+    <span class="dt-dot" [class]="u.isVerified ? 'is-green' : 'is-amber'">{{ u.isVerified ? 'Verificado' : 'Pendiente' }}</span>
   </td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2">{{ u.createdAt |
     date:'dd/MM/yy' }}</td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
-    <div class="flex items-center justify-center gap-1">
-      <button
-        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2 [&_.pi]:text-xs"
-        (click)="openEdit(u)" pTooltip="Editar">
-        <app-icon name="pencil" svgClass="w-4 h-4" />
-      </button>
-      @if (u.role === 'Collaborator') {
-      <button
-        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2 [&_.pi]:text-xs"
-        (click)="openFiscalProfile(u)" pTooltip="Datos fiscales">
-        <app-icon name="identification" svgClass="w-4 h-4" />
-      </button>
-      <button
-        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2 [&_.pi]:text-xs"
-        (click)="openBilling(u)" pTooltip="Ver facturación">
-        <app-icon name="document-text" svgClass="w-4 h-4" />
-      </button>
-      }
-      <button
-        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-red-bg hover:text-sx-red hover:border-sx-red [&_.pi]:text-xs"
-        (click)="confirmDelete(u)" pTooltip="Eliminar">
-        <app-icon name="trash" svgClass="w-4 h-4" />
-      </button>
-    </div>
+    <button class="dt-act" [class.is-open]="menuUser()?.id === u.id" (click)="openMenu($event, u, actMenu)" aria-label="Más acciones">
+      <app-icon name="ellipsis-horizontal" svgClass="w-5 h-5" />
+    </button>
   </td>
 </ng-template>

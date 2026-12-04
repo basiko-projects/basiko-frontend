@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { Icon } from '../../../../shared/components/icon/icon';
 
 export interface SupplyDocuments {
@@ -12,11 +12,17 @@ export interface SupplyDocuments {
   imports: [Icon],
   templateUrl: './documents-step.html',
 })
-export class DocumentsStep {
+export class DocumentsStep implements OnInit {
+  /** Documentos ya adjuntados (al volver a editar desde la revisión) */
+  @Input() initial: SupplyDocuments | null = null;
   @Output() submitted = new EventEmitter<SupplyDocuments>();
 
   documents: { idFront: File | null; idBack: File | null } = { idFront: null, idBack: null };
   documentsSubmitted = false;
+
+  ngOnInit() {
+    if (this.initial) this.documents = { idFront: this.initial.idFront, idBack: this.initial.idBack };
+  }
 
   onFileSelect(event: Event, doc: keyof typeof this.documents) {
     const input = event.target as HTMLInputElement;

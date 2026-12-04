@@ -1,0 +1,116 @@
+<!-- Gráfico de líneas -->
+<ng-template #lineChart let-c>
+  @if (loading) {
+  <div class="sx-skeleton h-52"></div>
+  } @else if (!n) {
+  <div class="flex items-center justify-center gap-2 h-52 text-sx-text-3 text-[0.85rem]"><app-icon name="presentation-chart-line" svgClass="w-4 h-4" /> Sin datos para este período</div>
+  } @else {
+  <div class="relative">
+    <svg [attr.viewBox]="'0 0 ' + c.W + ' ' + c.H" width="100%" class="block overflow-visible dash-chart"
+      (mousemove)="onMove($event, c.chart, c.W, c.xs)" (mouseleave)="hover.set(null)">
+      <defs>
+        @for (s of c.series; track s.key) {
+        <linearGradient [attr.id]="'evo-' + c.chart + '-' + s.key" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" [attr.stop-color]="s.color" stop-opacity="0.18" />
+          <stop offset="100%" [attr.stop-color]="s.color" stop-opacity="0" />
+        </linearGradient>
+        }
+      </defs>
+      @for (g of c.grid; track g.y) {
+      <line [attr.x1]="c.pl" [attr.x2]="c.W - c.pr" [attr.y1]="g.y" [attr.y2]="g.y" stroke="rgba(10,20,40,0.06)" />
+      <text [attr.x]="c.pl - 8" [attr.y]="g.y + 3" text-anchor="end" font-size="10" fill="#6E737D">{{ g.v }}</text>
+      }
+      @for (l of c.xLabels; track l.i) {
+      <text [attr.x]="l.x" [attr.y]="c.H - 8" text-anchor="middle" font-size="10" fill="#6E737D">{{ l.t }}</text>
+      }
+      @for (s of c.series; track s.key) {
+      @if (s.area) { <path [attr.d]="s.area" [attr.fill]="'url(#evo-' + c.chart + '-' + s.key + ')'" class="dash-area" /> }
+      @if (s.dashed) {
+      <path [attr.d]="s.d" fill="none" [attr.stroke]="s.color" stroke-width="1.6" stroke-dasharray="4 4" />
+      } @else {
+      <path [attr.d]="s.d" fill="none" [attr.stroke]="s.color" stroke-width="2.4" stroke-linecap="round" pathLength="1" class="dash-line" />
+      }
+      }
+      @if (hoverIn(c.chart); as i) {}
+      @if (hoverIn(c.chart) !== null) {
+      @let i = hoverIn(c.chart)!;
+      <line [attr.x1]="c.xs[i]" [attr.x2]="c.xs[i]" [attr.y1]="c.pt" [attr.y2]="c.bottom" stroke="rgba(10,20,40,0.18)" stroke-dasharray="3 3" />
+      @for (s of c.series; track s.key) {
+      @if (!s.dashed) { <circle [attr.cx]="c.xs[i]" [attr.cy]="s.ys[i]" r="5" fill="#fff" [attr.stroke]="s.color" stroke-width="2.4" /> }
+      }
+      }
+    </svg>
+    @if (hoverIn(c.chart) !== null) {
+    @let i = hoverIn(c.chart)!;
+    <div class="evo-tip" [style.left.%]="c.xs[i] / c.W * 100">
+      <b>{{ cap(longLabel(i)) }}</b>
+      @for (s of c.series; track s.key) {
+      <span><i [style.background]="s.dashed ? 'transparent' : s.color" [style.border-top]="s.dashed ? '2px dashed ' + s.color : null" [class.evo-dash]="s.dashed"></i>{{ s.name }}: <strong>{{ s.values[i] }}</strong></span>
+      }
+    </div>
+    }
+  </div>
+  }
+</ng-template>
+
+<!-- ═════════ Piezas del bloque ═════════ -->
+
+<!-- Tarjeta del gráfico (totales + líneas) -->
+<ng-template #chartCard let-c>
+  <div class="sx-card p-5.5 flex flex-col h-full">
+    <div class="flex items-start justify-between gap-4 mb-4 flex-wrap">
+      <div class="flex gap-8">
+        <div>
+          <span class="flex items-center gap-1.5 text-[0.78rem] text-sx-text-2"><span class="w-2 h-2 rounded-full bg-sx-primary"></span>Suministros creados</span>
+          <span class="block mt-1 text-[1.9rem] font-semibold tracking-[-0.04em] leading-[1.1] text-sx-text">{{ totalS }}
+            @if (dS !== null) { <span [class]="'evo-delta ' + (dS >= 0 ? 'is-up' : 'is-down')">{{ dS >= 0 ? '+' : '' }}{{ dS }}%</span> }
+          </span>
+        </div>
+        <div>
+          <span class="flex items-center gap-1.5 text-[0.78rem] text-sx-text-2"><span class="w-2 h-2 rounded-full bg-sx-green"></span>Comparaciones</span>
+          <span class="block mt-1 text-[1.9rem] font-semibold tracking-[-0.04em] leading-[1.1] text-sx-text">{{ totalC }}
+            @if (dC !== null) { <span [class]="'evo-delta ' + (dC >= 0 ? 'is-up' : 'is-down')">{{ dC >= 0 ? '+' : '' }}{{ dC }}%</span> }
+          </span>
+        </div>
+      </div>
+      <span class="text-[0.78rem] text-sx-text-3">{{ rangeLabel }}</span>
+    </div>
+    <div class="mt-auto"><ng-container *ngTemplateOutlet="lineChart; context: { $implicit: c }" /></div>
+  </div>
+</ng-template>
+
+<!-- Actividad reciente (n elementos) -->
+<ng-template #activityCard let-max>
+  <div class="sx-card p-5.5 flex flex-col h-full">
+    <div class="flex items-center justify-between mb-1">
+      <span class="text-sm font-semibold text-sx-text">Actividad reciente</span>
+      <a routerLink="/supplies" class="group inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-sx-text no-underline">Ver todo
+        <app-icon name="arrow-right" svgClass="w-3.5 h-3.5 text-sx-primary-text transition-transform duration-400 ease-(--ease-out) group-hover:translate-x-1" /></a>
+    </div>
+    @if (activity(); as items) {
+    @for (a of items.slice(0, max); track $index) {
+    <div class="flex gap-3 py-2.5 border-t border-sx-border first-of-type:border-t-0">
+      <span [class]="'w-8 h-8 rounded-full grid place-items-center text-[0.7rem] font-semibold shrink-0 ' + (a.kind === 'supply' ? 'bg-sx-primary-bg text-sx-primary-text' : 'bg-sx-green-bg text-sx-green')">{{ initials(a.who) }}</span>
+      <div class="min-w-0">
+        <p class="text-[0.84rem] text-sx-text m-0 truncate"><span class="font-medium">{{ a.kind === 'supply' ? 'Alta de suministro' : 'Comparación' }}</span> · {{ a.who }}</p>
+        <p class="text-[0.76rem] text-sx-text-3 m-0 truncate">{{ a.text }} · {{ ago(a.date) }}</p>
+      </div>
+    </div>
+    } @empty {
+    <div class="flex flex-col items-center text-center py-6 my-auto">
+      <span class="w-10 h-10 rounded-xl grid place-items-center bg-sx-surface-2 text-sx-text-3 mb-3"><app-icon name="clock" svgClass="w-4.5 h-4.5" /></span>
+      <p class="text-[0.84rem] font-medium text-sx-text m-0">Sin actividad todavía</p>
+      <p class="text-[0.75rem] text-sx-text-3 m-0">Aquí verás las altas y comparaciones más recientes</p>
+    </div>
+    }
+    } @else {
+    @for (k of [1,2,3]; track k) { <div class="flex gap-3 py-2.5"><div class="sx-skeleton h-8 w-8 rounded-full!"></div><div class="flex-1"><div class="sx-skeleton h-3.5 w-48 mb-2"></div><div class="sx-skeleton h-3 w-32"></div></div></div> }
+    }
+  </div>
+</ng-template>
+
+<!-- Gráfico + actividad reciente -->
+<div class="grid grid-cols-[3fr_2fr] max-[1100px]:grid-cols-1 gap-4 items-stretch">
+  <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: chartA }" />
+  <ng-container *ngTemplateOutlet="activityCard; context: { $implicit: 5 }" />
+</div>

@@ -81,7 +81,7 @@
       </div>
       }
       <button type="button"
-        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-lg border border-sx-border-2 bg-white text-[0.82rem] font-semibold text-sx-text-2 cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed hover:bg-sx-surface-2"
+        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-full border border-sx-border-2 bg-white text-[0.82rem] font-medium text-sx-text-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed hover:bg-sx-surface-2 transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
         [disabled]="resetting()" (click)="resetPassword()">
         @if (resetting()) { <app-basiko-loader [size]="14" /> } @else { <app-icon name="arrow-path" svgClass="w-3.5 h-3.5" /> }
         Resetear contraseña

@@ -1,27 +1,31 @@
 <form class="flex flex-col gap-4.5" (submit)="$event.preventDefault(); onFormSubmit()">
 
+  @if (hasAi) {
+  <div class="sx-ai-legend"><span class="sx-ai-legend__ic"></span>Los campos marcados los ha leído la IA de la factura. Revísalos antes de continuar.</div>
+  }
+
   @if (!holderData.isCompanyHolder) {
   <!-- ─── Particular: un solo paso ─── -->
-  <div class="flex items-center justify-between gap-3 py-3 px-4 bg-sx-surface-2 border border-sx-border rounded-lg">
+  <div class="flex items-center justify-between gap-3 py-3.5 px-4 bg-(--sx-raised) rounded-xl shadow-[inset_0_0_0_1px_var(--sx-border)]">
     <div>
       <p class="text-[0.86rem] font-semibold text-sx-text m-0">¿El titular es una empresa?</p>
       <p class="text-[0.76rem] text-sx-text-2 m-0 mt-0.5">Activa esta opción si el contrato se da de alta a nombre de una empresa</p>
     </div>
     <button type="button" role="switch" [attr.aria-checked]="holderData.isCompanyHolder" (click)="toggleCompanyHolder()"
-      [class]="'relative w-11 h-6 rounded-full transition-colors shrink-0 border-none cursor-pointer ' + (holderData.isCompanyHolder ? 'bg-sx-primary' : 'bg-[#CBD5E1]')">
+      [class]="'relative w-11 h-6 rounded-full transition-colors shrink-0 border-none cursor-pointer ' + (holderData.isCompanyHolder ? 'bg-sx-primary' : 'bg-sx-surface-3')">
       <span [class]="'absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ' + (holderData.isCompanyHolder ? 'left-[1.375rem]' : 'left-0.5')"></span>
     </button>
   </div>
 
   <div class="flex flex-col gap-[0.45rem]">
     <label class="text-[0.82rem] font-semibold text-sx-text">Nombre del titular *</label>
-    <input id="holder-name" type="text" [class]="formInputClasses(!!fullNameError)" [(ngModel)]="holderData.fullName" name="fullName"
+    <input id="holder-name" [class.sx-ai-field]="isAi('fullName')" type="text" [class]="formInputClasses(!!fullNameError)" [(ngModel)]="holderData.fullName" name="fullName"
       placeholder="Javier Vayá Sifre" autocomplete="nope" />
     @if (fullNameError) { <span class="text-[0.76rem] text-sx-red">{{ fullNameError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
     <label class="text-[0.82rem] font-semibold text-sx-text">DNI del titular *</label>
-    <input id="holder-dni" type="text" [class]="formInputClasses(!!dniError)" [(ngModel)]="holderData.nationalId" name="nationalId"
+    <input id="holder-dni" [class.sx-ai-field]="isAi('nationalId')" type="text" [class]="formInputClasses(!!dniError)" [(ngModel)]="holderData.nationalId" name="nationalId"
       placeholder="12345678A" maxlength="9" autocomplete="nope" />
     @if (dniError) { <span class="text-[0.76rem] text-sx-red">{{ dniError }}</span> }
   </div>
@@ -41,14 +45,14 @@
         <option [value]="c.dial">{{ c.name }} {{ c.dial }}</option>
         }
       </select>
-      <input id="holder-phone" type="tel" [class]="formInputClasses(!!phoneError)" [ngModel]="holderData.phoneNumber" (ngModelChange)="onPhoneNumberInput($event)"
+      <input id="holder-phone" [class.sx-ai-field]="isAi('phoneNumber')" type="tel" [class]="formInputClasses(!!phoneError)" [ngModel]="holderData.phoneNumber" (ngModelChange)="onPhoneNumberInput($event)"
         name="phoneNumber" placeholder="600 000 000" [attr.maxlength]="holderData.phoneCountry === '+34' ? 9 : 15" autocomplete="nope" />
     </div>
     @if (phoneError) { <span class="text-[0.76rem] text-sx-red">{{ phoneError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
     <label class="text-[0.82rem] font-semibold text-sx-text">Correo electrónico *</label>
-    <input id="holder-email" type="email" [class]="formInputClasses(!!emailError)" [(ngModel)]="holderData.email" name="email"
+    <input id="holder-email" [class.sx-ai-field]="isAi('email')" type="email" [class]="formInputClasses(!!emailError)" [(ngModel)]="holderData.email" name="email"
       placeholder="titular@ejemplo.es" autocomplete="nope" />
     @if (emailError) { <span class="text-[0.76rem] text-sx-red">{{ emailError }}</span> }
   </div>
@@ -71,13 +75,13 @@
     <span class="text-[0.72rem] font-semibold text-sx-primary">Paso 1 de 2 · Identificación</span>
   </div>
 
-  <div class="flex items-center justify-between gap-3 py-3 px-4 bg-sx-surface-2 border border-sx-border rounded-lg">
+  <div class="flex items-center justify-between gap-3 py-3.5 px-4 bg-(--sx-raised) rounded-xl shadow-[inset_0_0_0_1px_var(--sx-border)]">
     <div>
       <p class="text-[0.86rem] font-semibold text-sx-text m-0">¿El titular es una empresa?</p>
       <p class="text-[0.76rem] text-sx-text-2 m-0 mt-0.5">Activa esta opción si el contrato se da de alta a nombre de una empresa</p>
     </div>
     <button type="button" role="switch" [attr.aria-checked]="holderData.isCompanyHolder" (click)="toggleCompanyHolder()"
-      [class]="'relative w-11 h-6 rounded-full transition-colors shrink-0 border-none cursor-pointer ' + (holderData.isCompanyHolder ? 'bg-sx-primary' : 'bg-[#CBD5E1]')">
+      [class]="'relative w-11 h-6 rounded-full transition-colors shrink-0 border-none cursor-pointer ' + (holderData.isCompanyHolder ? 'bg-sx-primary' : 'bg-sx-surface-3')">
       <span [class]="'absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ' + (holderData.isCompanyHolder ? 'left-[1.375rem]' : 'left-0.5')"></span>
     </button>
   </div>

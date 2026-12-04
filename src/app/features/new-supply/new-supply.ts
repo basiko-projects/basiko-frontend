@@ -17,23 +17,23 @@ import { DocumentsStep, SupplyDocuments } from './steps/documents-step/documents
 import { ResultStep } from './steps/result-step/result-step';
 import { Icon } from '../../shared/components/icon/icon';
 
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Pantalla visible del asistente de alta. Antes cada una era un modal independiente que se cerraba y abría
  *  (parpadeo); ahora todas viven dentro del mismo panel y solo cambia el contenido, con transición. */
-type WizardView = 'mode' | 'invoice' | 'active' | 'ownership' | 'holder' | 'point' | 'product' | 'documents';
+type WizardView = 'mode' | 'invoice' | 'active' | 'ownership' | 'holder' | 'point' | 'product' | 'documents' | 'review';
 
-const WIZARD_ORDER: WizardView[] = ['mode', 'invoice', 'active', 'ownership', 'holder', 'point', 'product', 'documents'];
+const WIZARD_ORDER: WizardView[] = ['mode', 'invoice', 'active', 'ownership', 'holder', 'point', 'product', 'documents', 'review'];
 
 /** Etapas que se muestran en la barra de progreso (varias pantallas comparten etapa) */
-const WIZARD_STAGES = ['Método', 'Titular', 'Suministro', 'Producto', 'Documentos'] as const;
+const WIZARD_STAGES = ['Método', 'Titular', 'Suministro', 'Producto', 'Documentos', 'Revisión'] as const;
 const VIEW_STAGE: Record<WizardView, number> = {
-  mode: 0, invoice: 0, active: 1, ownership: 1, holder: 1, point: 2, product: 3, documents: 4,
+  mode: 0, invoice: 0, active: 1, ownership: 1, holder: 1, point: 2, product: 3, documents: 4, review: 5,
 };
 /** Ancho del panel según la pantalla — se anima al cambiar (ver .sx-modal) */
 const VIEW_WIDTH: Record<WizardView, string> = {
   mode: '820px', invoice: '760px', active: '820px', ownership: '820px',
-  holder: '660px', point: '660px', product: '660px', documents: '660px',
+  holder: '660px', point: '660px', product: '660px', documents: '660px', review: '720px',
 };
 
 const GENERIC_ERROR = 'Ocurrió un error inesperado. Por favor intenta de nuevo más tarde.';
@@ -180,6 +180,7 @@ export class NewSupplyComponent implements OnDestroy {
       case 3: return 'point';
       case 4: return 'product';
       case 5: return 'documents';
+      case 6: return 'review';
       default: return null;
     }
   });
@@ -212,7 +213,53 @@ export class NewSupplyComponent implements OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape() {
-    if (this.wizardClosable()) this.closeWizard();
+    if (!this.wizardView()) return;
+    if (this.cancelConfirm()) this.cancelConfirm.set(false);
+    else if (this.wizardClosable()) this.closeWizard();
+    else this.requestCancel();
+  }
+
+  /** Confirmación de "Cancelar alta" — se puede salir en cualquier paso, pero avisando de que se pierde lo cargado */
+  cancelConfirm = signal(false);
+
+  requestCancel() {
+    if (this.comparisonLoading()) return;
+    if (this.wizardClosable()) { this.closeWizard(); return; }
+    this.cancelConfirm.set(true);
+  }
+
+  confirmCancel() {
+    this.cancelConfirm.set(false);
+    this.reset();
+  }
+
+  /** Valores que la IA leyó de la factura — los formularios marcan los campos que todavía los conservan */
+  aiHolderValues = signal<Partial<HolderData> | null>(null);
+  aiPointValues = signal<Partial<SupplyPointData> | null>(null);
+
+  /** true mientras se edita un paso desde la revisión: al guardarlo se vuelve directo a la revisión */
+  private returnToReview = false;
+
+  private advance(next: Step) {
+    if (this.returnToReview) {
+      this.returnToReview = false;
+      this.step.set(6);
+    } else {
+      this.step.set(next);
+    }
+  }
+
+  editFromReview(step: Step) {
+    this.returnToReview = true;
+    this.step.set(step);
+  }
+
+  selectedProduct = computed(() => this.eligibleProducts().find(p => p.id === this.selectedProductId()) ?? null);
+
+  maskIban(iban: string): string {
+    const clean = (iban ?? '').replace(/\s+/g, '');
+    if (clean.length < 8) return clean;
+    return `${clean.slice(0, 4)} •••• •••• ${clean.slice(-4)}`;
   }
 
   closeWizard() {
@@ -229,16 +276,15 @@ export class NewSupplyComponent implements OnDestroy {
   supplyOptions: SupplyOption[] = [
     { id: 'electricity', label: 'Suministro de luz',      description: 'Dar de alta nuevo suministro de luz',      icon: 'bolt',      available: true  },
     { id: 'gas',         label: 'Suministro de gas',      description: 'Dar de alta nuevo suministro de gas',      icon: 'cloud',     available: true  },
-    { id: null,          label: 'Suministro de Internet', description: 'Dar de alta nuevo suministro de internet', icon: 'wifi',      available: false },
-    { id: null,          label: 'Próximamente',            description: 'Dar de alta nuevo suministro',             icon: 'no-symbol', available: false },
-    { id: null,          label: 'Próximamente',            description: 'Dar de alta nuevo suministro',             icon: 'no-symbol', available: false },
-    { id: null,          label: 'Próximamente',            description: 'Dar de alta nuevo suministro',             icon: 'no-symbol', available: false },
+    { id: null,          label: 'Suministro de agua',     description: 'Dar de alta nuevo suministro de agua',     icon: 'drop',                available: false },
+    { id: null,          label: 'Suministro de Internet', description: 'Dar de alta nuevo suministro de internet', icon: 'wifi',                available: false },
+    { id: null,          label: 'Suministro de móvil',    description: 'Dar de alta nueva línea de móvil',         icon: 'device-phone-mobile', available: false },
   ];
 
   /** Finalizado de cada paso, se guarda acá porque register() lo necesita todo junto al final */
-  private finalHolderData: HolderData | null = null;
-  private finalSupplyPointData: SupplyPointData | null = null;
-  private finalDocuments: SupplyDocuments | null = null;
+  finalHolderData: HolderData | null = null;
+  finalSupplyPointData: SupplyPointData | null = null;
+  finalDocuments: SupplyDocuments | null = null;
 
   private requiresCups(): boolean {
     return this.selectedSupply() === 'electricity' || this.selectedSupply() === 'gas';
@@ -323,7 +369,7 @@ export class NewSupplyComponent implements OnDestroy {
 
   onProductSelected(productId: number) {
     this.selectedProductId.set(productId);
-    this.step.set(5);
+    this.advance(5);
   }
 
   closeInvoiceModal() {
@@ -335,7 +381,10 @@ export class NewSupplyComponent implements OnDestroy {
    *  se completan a mano. Sin cambio sí se mantiene el prefill de OCR ya cargado al subir la factura. */
   selectOwnership(type: OwnershipChange) {
     this.ownershipType.set(type);
-    if (type === 'with-change') this.holderPrefill.set(null);
+    if (type === 'with-change') {
+      this.holderPrefill.set(null);
+      this.aiHolderValues.set(null);
+    }
   }
 
   /** Click en "Continuar" dentro del modal de titularidad — confirma la selección hecha con las tarjetas */
@@ -429,6 +478,8 @@ export class NewSupplyComponent implements OnDestroy {
           // El OCR a veces lee el CUPS con espacios entre bloques — nunca deben llegar al formulario ni al backend
           cups: (luz?.cups ?? gas?.cups ?? '').replace(/\s+/g, ''),
         });
+        this.aiHolderValues.set(this.holderPrefill());
+        this.aiPointValues.set(this.supplyPointPrefill());
 
         this.loadEligibleProducts(kind, luz?.tarifa);
         this.showInvoiceModal.set(false);
@@ -449,7 +500,7 @@ export class NewSupplyComponent implements OnDestroy {
     this.finalHolderData = data;
     // Se guarda también como prefill para que, si el usuario vuelve atrás (p. ej. desde "Corregir"), no pierda lo ya cargado
     this.holderPrefill.set(data);
-    this.step.set(3);
+    this.advance(3);
   }
 
   /** Dentro del paso 2, "volver" retrocede de a un sub-paso: titular → titularidad → ¿suministro activo? → tipo
@@ -482,13 +533,20 @@ export class NewSupplyComponent implements OnDestroy {
     this.finalSupplyPointData = supplyPointData;
     // Se guarda también como prefill para que, si el usuario vuelve atrás (p. ej. desde "Corregir"), no pierda lo ya cargado
     this.supplyPointPrefill.set(supplyPointData);
-    this.step.set(4);
+    this.advance(4);
   }
 
   /** POST /api/supplies/register-direct — alta directa sin comparativa; OcrDocumentId es solo trazabilidad opcional
    *  y las fotos de DNI son opcionales (verificación best-effort, nunca bloquea el alta). */
+  /** Los documentos ya no envían el alta: llevan a la pantalla de revisión, desde donde se confirma */
   onDocumentsSubmit(files: SupplyDocuments) {
     this.finalDocuments = files;
+    this.returnToReview = false;
+    this.step.set(6);
+  }
+
+  confirmRegister() {
+    const files = this.finalDocuments;
     const kind = this.selectedSupply();
     const holderData = this.finalHolderData;
     const supplyPointData = this.finalSupplyPointData;
@@ -572,6 +630,7 @@ export class NewSupplyComponent implements OnDestroy {
   correctError() {
     const info = this.errorFieldInfo();
     this.status.set('idle');
+    this.returnToReview = true;
     this.step.set(info?.step ?? 2);
     this.errorFieldInfo.set(null);
     if (info) {
@@ -585,6 +644,10 @@ export class NewSupplyComponent implements OnDestroy {
 
   reset() {
     this.status.set('idle');
+    this.cancelConfirm.set(false);
+    this.returnToReview = false;
+    this.aiHolderValues.set(null);
+    this.aiPointValues.set(null);
     this.step.set(1);
     this.selectedSupply.set(null);
     this.altaMode.set(null);

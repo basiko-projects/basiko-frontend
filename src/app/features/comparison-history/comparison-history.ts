@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { toDateParam } from '../../shared/utils/date-param';
 import { finalize } from 'rxjs/operators';
 import { DatePipe, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,10 +14,12 @@ import { PopoverModule, Popover } from 'primeng/popover';
 import { DataTableComponent, DataTableColumn } from '../../shared/components/data-table/data-table';
 import { Icon } from '../../shared/components/icon/icon';
 
+import { InitialsPipe } from '../../shared/utils/initials.pipe';
+
 @Component({
   selector: 'app-comparison-history',
   standalone: true,
-  imports: [
+  imports: [InitialsPipe, 
     DatePipe, CurrencyPipe, DecimalPipe, FormsModule,
     ButtonModule, TagModule, SelectModule, DatePickerModule, TooltipModule, PopoverModule,
     DataTableComponent, Icon,
@@ -64,8 +67,8 @@ export class ComparisonHistoryComponent implements OnInit {
       page:              this.page,
       pageSize:          this.pageSize,
       willCloseContract: this.contractedFilter !== null ? this.contractedFilter : undefined,
-      from: this.dateFrom ? this.dateFrom.toISOString().split('T')[0] : undefined,
-      to:   this.dateTo   ? this.dateTo.toISOString().split('T')[0]   : undefined,
+      from: this.dateFrom ? toDateParam(this.dateFrom) : undefined,
+      to:   this.dateTo   ? toDateParam(this.dateTo)   : undefined,
     }).pipe(finalize(() => this.loading.set(false))).subscribe({
       next: r => {
         this.items = r.items      ?? [];

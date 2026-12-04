@@ -3,11 +3,11 @@
 
 @if (loadError) {
 <div
-  class="flex items-center gap-3 py-3.5 px-5 mb-5 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-sm">
+  class="flex items-center gap-3 py-3.5 px-5 mb-5 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-sm">
   <app-icon name="exclamation-circle" svgClass="w-5 h-5 shrink-0" />
   <span class="flex-1 font-medium">{{ loadError }}</span>
   <button
-    class="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-sx-red bg-transparent text-sx-red text-[0.8rem] font-semibold cursor-pointer whitespace-nowrap transition-colors hover:bg-sx-red hover:text-white"
+    class="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full border border-sx-red bg-transparent text-sx-red text-[0.8rem] font-medium cursor-pointer whitespace-nowrap hover:bg-sx-red hover:text-white transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
     (click)="load()">
     <app-icon name="arrow-path" svgClass="w-4 h-4" /> Reintentar
   </button>
@@ -26,14 +26,14 @@
 <!-- Row template -->
 <ng-template #rowTpl let-p>
   <td class="py-3.5 px-6 pl-12 align-middle">
-    <div class="w-9 h-9 rounded-lg bg-sx-surface-2 border border-sx-border-2 overflow-hidden flex items-center justify-center shrink-0">
+    <div class="w-9 h-9 rounded-full bg-white shadow-[inset_0_0_0_1px_var(--sx-border)] overflow-hidden flex items-center justify-center shrink-0 p-1">
       <img [src]="p.logoUrl" [alt]="p.name" class="w-full h-full object-contain" />
     </div>
   </td>
-  <td class="py-3.5 px-6 align-middle"><span class="font-semibold">{{ p.name }}</span></td>
+  <td class="py-3.5 px-6 align-middle"><span class="font-medium text-sm text-sx-text">{{ p.name }}</span></td>
   <td class="py-3.5 px-6 align-middle text-center">
     @if (p.externalIntegrationCode) {
-    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-sx-primary-bg text-sx-primary-text">{{ p.externalIntegrationCode }}</span>
+    <span class="dt-dot is-blue">{{ p.externalIntegrationCode }}</span>
     } @else {
     <span class="text-xs text-sx-text-3">—</span>
     }
@@ -41,10 +41,10 @@
   <td class="py-3.5 px-6 align-middle text-sx-text-2 text-[0.82rem]">{{ p.createdAt | date:'dd/MM/yyyy' }}</td>
   <td class="py-3.5 px-6 pr-12 align-middle text-center">
     <div class="flex justify-center gap-1">
-      <button class="w-8 h-8 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2" (click)="edit(p)" title="Editar">
+      <button class="dt-act" (click)="edit(p)" title="Editar">
         <app-icon name="pencil" svgClass="w-4 h-4" />
       </button>
-      <button class="w-8 h-8 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-red-bg hover:text-sx-red hover:border-sx-red" (click)="confirmDelete(p)" title="Eliminar">
+      <button class="dt-act dt-act--danger" (click)="confirmDelete(p)" title="Eliminar">
         <app-icon name="trash" svgClass="w-4 h-4" />
       </button>
     </div>
@@ -75,7 +75,7 @@
           }
         </div>
         <button type="button"
-          class="py-2 px-3.5 rounded-lg border border-sx-border-2 bg-transparent text-sx-text-2 text-[0.82rem] font-semibold cursor-pointer hover:bg-sx-surface-2"
+          class="py-2 px-3.5 rounded-full border border-sx-border-2 bg-white text-sx-text-2 text-[0.82rem] font-medium cursor-pointer hover:bg-sx-surface-2 transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
           (click)="logoInput.click()">Elegir archivo</button>
         <input #logoInput type="file" accept="image/*" hidden (change)="onLogoSelected($event)" />
       </div>

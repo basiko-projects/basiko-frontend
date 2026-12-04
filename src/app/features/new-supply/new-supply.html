@@ -13,7 +13,7 @@
 
   <!-- ─── Asistente de alta: un solo panel; cambia el contenido de cada paso con transición ─── -->
   @if (wizardView(); as view) {
-  <div class="sx-overlay" (click)="wizardClosable() && closeWizard()">
+  <div class="sx-overlay" (click)="wizardClosable() && !cancelConfirm() && closeWizard()">
     <div class="sx-modal w-[94vw]" [style.max-width]="wizardWidth()" role="dialog" aria-modal="true" aria-labelledby="wizard-title"
       (click)="$event.stopPropagation()">
 
@@ -29,15 +29,17 @@
             </span>
             <span class="text-[0.78rem] text-sx-text-3 whitespace-nowrap">Paso {{ wizardStage() + 1 }} de {{ stages.length }}</span>
           </div>
-          @if (wizardClosable()) {
-          <button class="sx-icon-btn sx-pop" (click)="closeWizard()" aria-label="Cerrar">
-            <app-icon name="x-mark" svgClass="w-4 h-4" />
-          </button>
-          } @else if (view !== 'invoice') {
-          <button class="sx-btn sx-btn--ghost h-8.5! px-3! text-[0.82rem]!" (click)="goBack()">
-            <app-icon name="arrow-left" svgClass="w-3.5 h-3.5" /> Volver
-          </button>
-          }
+          <div class="flex items-center gap-1.5">
+            @if (!wizardClosable() && view !== 'invoice') {
+            <button class="sx-btn sx-btn--ghost h-8.5! px-3! text-[0.82rem]!" (click)="goBack()">
+              <app-icon name="arrow-left" svgClass="w-3.5 h-3.5" /> Volver
+            </button>
+            }
+            <button class="sx-icon-btn" [disabled]="comparisonLoading()" (click)="requestCancel()"
+              [attr.aria-label]="wizardClosable() ? 'Cerrar' : 'Cancelar alta'" [attr.title]="wizardClosable() ? 'Cerrar' : 'Cancelar alta'">
+              <app-icon name="x-mark" svgClass="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <!-- Barra de progreso por etapas -->
@@ -217,21 +219,21 @@
           @else if (ownershipType() === 'without-change') { Revisa los datos leídos de la factura y corrígelos si hace falta. }
           @else { Completa los datos del nuevo titular. }
         </p>
-        <app-holder-data-step [initialData]="holderPrefill()" [isHolderChange]="ownershipType() === 'with-change'" (submitted)="onHolderSubmit($event)" />
+        <app-holder-data-step [initialData]="holderPrefill()" [aiValues]="aiHolderValues()" [isHolderChange]="ownershipType() === 'with-change'" (submitted)="onHolderSubmit($event)" />
         }
 
         <!-- ── Punto de suministro ── -->
         @case ('point') {
         <h2 id="wizard-title" class="wizard-title">Datos del punto de suministro</h2>
         <p class="wizard-lead">Revisa los datos leídos de la factura y corrígelos si hace falta.</p>
-        <app-supply-point-step [selectedSupply]="selectedSupply()" [initialData]="supplyPointPrefill()" (submitted)="onSupplyPointSubmit($event)" />
+        <app-supply-point-step [selectedSupply]="selectedSupply()" [initialData]="supplyPointPrefill()" [aiValues]="aiPointValues()" (submitted)="onSupplyPointSubmit($event)" />
         }
 
         <!-- ── Producto ── -->
         @case ('product') {
         <h2 id="wizard-title" class="wizard-title">¿Qué producto contrató?</h2>
         <p class="wizard-lead">Solo se pueden dar de alta directa productos con comisión fija.</p>
-        <app-product-select-step [products]="eligibleProducts()" [loading]="loadingProducts()" [error]="productsError()"
+        <app-product-select-step [products]="eligibleProducts()" [loading]="loadingProducts()" [error]="productsError()" [initialProductId]="selectedProductId()"
           (select)="onProductSelected($event)" />
         }
 
@@ -239,9 +241,106 @@
         @case ('documents') {
         <h2 id="wizard-title" class="wizard-title">Documentación</h2>
         <p class="wizard-lead">Adjunta los documentos para completar el alta.</p>
-        <app-documents-step (submitted)="onDocumentsSubmit($event)" />
+        <app-documents-step [initial]="finalDocuments" (submitted)="onDocumentsSubmit($event)" />
+        }
+
+        <!-- ── Revisión final ── -->
+        @case ('review') {
+        <h2 id="wizard-title" class="wizard-title">Revisa el alta antes de enviarla</h2>
+        <p class="wizard-lead">Comprueba que todo está bien. Puedes editar cualquier bloque.</p>
+
+        <div class="grid gap-3 mb-6 sx-stagger">
+          <!-- Titular -->
+          @if (finalHolderData; as h) {
+          <section class="review-block">
+            <header class="review-block__head">
+              <span class="review-block__ic"><app-icon name="user" svgClass="w-4 h-4" /></span>
+              <b>Titular</b>
+              <button type="button" class="review-block__edit" (click)="editFromReview(2)"><app-icon name="pencil" svgClass="w-3.5 h-3.5" /> Editar</button>
+            </header>
+            <dl class="review-grid">
+              <div><dt>{{ h.isCompanyHolder ? 'Razón social' : 'Nombre' }}</dt><dd>{{ h.fullName }}</dd></div>
+              <div><dt>{{ h.isCompanyHolder ? 'CIF' : 'DNI' }}</dt><dd>{{ h.nationalId }}</dd></div>
+              <div><dt>Teléfono</dt><dd>{{ h.phoneCountry }} {{ h.phoneNumber }}</dd></div>
+              <div><dt>Email</dt><dd>{{ h.email }}</dd></div>
+              @if (h.isCompanyHolder) {
+              <div><dt>Contacto</dt><dd>{{ h.contactName }} · {{ h.contactDni }}</dd></div>
+              <div><dt>CNAE</dt><dd>{{ h.cnae }}</dd></div>
+              } @else if (ownershipType() === 'with-change') {
+              <div><dt>DNI titular anterior</dt><dd>{{ h.previousHolderDni }}</dd></div>
+              }
+              <div><dt>Situación</dt><dd>{{ hasActiveSupply() === false ? 'Alta nueva' : ownershipType() === 'with-change' ? 'Con cambio de titular' : 'Sin cambio de titular' }}</dd></div>
+            </dl>
+          </section>
+          }
+
+          <!-- Punto de suministro -->
+          @if (finalSupplyPointData; as p) {
+          <section class="review-block">
+            <header class="review-block__head">
+              <span class="review-block__ic"><app-icon name="map-pin" svgClass="w-4 h-4" /></span>
+              <b>Punto de suministro</b>
+              <button type="button" class="review-block__edit" (click)="editFromReview(3)"><app-icon name="pencil" svgClass="w-3.5 h-3.5" /> Editar</button>
+            </header>
+            <dl class="review-grid">
+              <div class="col-span-full"><dt>Dirección</dt><dd>{{ p.streetAddress }}, {{ p.number }}@if (p.floor) {, {{ p.floor }}}@if (p.door) { {{ p.door }}} · {{ p.postalCode }} {{ p.city }} ({{ p.province }})</dd></div>
+              @if (p.cups) { <div><dt>CUPS</dt><dd class="font-mono text-[0.8rem]!">{{ p.cups }}</dd></div> }
+              @if (p.phoneToPort) { <div><dt>Teléfono a portar</dt><dd>{{ p.phoneToPort }}</dd></div> }
+              <div><dt>IBAN</dt><dd>{{ maskIban(p.bankAccount) }}</dd></div>
+            </dl>
+          </section>
+          }
+
+          <!-- Producto -->
+          <section class="review-block">
+            <header class="review-block__head">
+              <span class="review-block__ic"><app-icon name="bolt" svgClass="w-4 h-4" /></span>
+              <b>Producto</b>
+              <button type="button" class="review-block__edit" (click)="editFromReview(4)"><app-icon name="pencil" svgClass="w-3.5 h-3.5" /> Editar</button>
+            </header>
+            <dl class="review-grid">
+              <div><dt>Producto</dt><dd>{{ selectedProduct()?.name ?? '—' }}</dd></div>
+              <div><dt>Tarifa</dt><dd>{{ selectedProduct()?.tariffName ?? '—' }}</dd></div>
+              @if (selectedProduct()?.providerName) { <div><dt>Comercializadora</dt><dd>{{ selectedProduct()?.providerName }}</dd></div> }
+            </dl>
+          </section>
+
+          <!-- Documentación -->
+          <section class="review-block">
+            <header class="review-block__head">
+              <span class="review-block__ic"><app-icon name="document-text" svgClass="w-4 h-4" /></span>
+              <b>Documentación</b>
+              <button type="button" class="review-block__edit" (click)="editFromReview(5)"><app-icon name="pencil" svgClass="w-3.5 h-3.5" /> Editar</button>
+            </header>
+            <dl class="review-grid">
+              <div><dt>DNI (anverso)</dt><dd class="truncate">{{ finalDocuments?.idFront?.name ?? 'Sin adjuntar' }}</dd></div>
+              <div><dt>DNI (reverso)</dt><dd class="truncate">{{ finalDocuments?.idBack?.name ?? 'Sin adjuntar' }}</dd></div>
+              @if (altaMode() === 'automatica' && invoiceFile()) { <div class="col-span-full"><dt>Factura</dt><dd class="truncate">{{ invoiceFile()?.name }}</dd></div> }
+            </dl>
+          </section>
+        </div>
+
+        <button type="button" class="sx-btn w-full group" (click)="confirmRegister()">
+          Dar de alta el suministro <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-hover:translate-x-1" />
+        </button>
         }
         }
+      </div>
+      }
+
+      <!-- Confirmación de "Cancelar alta" — encima del contenido del panel -->
+      @if (cancelConfirm()) {
+      <div class="absolute inset-0 z-10 grid place-items-center p-6 bg-white/70 backdrop-blur-sm animate-[overlay-in_200ms_var(--ease-out)]"
+        role="alertdialog" aria-labelledby="cancel-title">
+        <div class="sx-pop w-full max-w-90 rounded-2xl bg-white p-6 text-center shadow-[0_30px_70px_-20px_rgba(10,20,40,0.3),0_0_0_1px_rgba(10,20,40,0.06)]">
+          <span class="mx-auto mb-4 w-11 h-11 rounded-xl grid place-items-center bg-sx-red-bg text-sx-red"><app-icon name="exclamation-triangle" svgClass="w-5 h-5" /></span>
+          <h3 id="cancel-title" class="text-[1.1rem] font-semibold text-sx-text m-0 mb-1.5 tracking-[-0.02em]">¿Cancelar el alta?</h3>
+          <p class="text-[0.88rem] text-sx-text-2 m-0 mb-5 leading-normal">Se perderán los datos que has introducido hasta ahora.</p>
+          <div class="grid gap-2">
+            <button type="button" class="sx-btn w-full h-11!" (click)="cancelConfirm.set(false)">Seguir con el alta</button>
+            <button type="button" class="sx-btn sx-btn--ghost w-full h-11! text-sx-red!" (click)="confirmCancel()">Sí, cancelar</button>
+          </div>
+        </div>
       </div>
       }
     </div>

@@ -65,8 +65,8 @@
 </div>
 
 @if (viewingPrices(); as vp) {
-<div class="fixed inset-0 bg-black/45 flex items-center justify-center z-700 p-4" (click)="closePrices()">
-  <div class="bg-white rounded-lg p-6 w-[min(94vw,480px)] max-h-[85vh] overflow-y-auto flex flex-col gap-4" (click)="$event.stopPropagation()">
+<div class="sx-overlay z-700" (click)="closePrices()">
+  <div class="sx-modal bg-white rounded-3xl p-6 w-[min(94vw,480px)] max-h-[85vh] overflow-y-auto flex flex-col gap-4" (click)="$event.stopPropagation()">
     <div class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
         <span class="text-base font-semibold text-sx-text">{{ vp.name }}</span>

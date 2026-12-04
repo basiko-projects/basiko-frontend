@@ -1,6 +1,6 @@
-<div class="flex h-screen overflow-hidden bg-sx-bg scheme-light">
+<div class="flex h-screen overflow-hidden bg-sx-bg scheme-light" [class]="navTone() === 'dark' ? 'lg:bg-[#0A0A0A]' : 'lg:bg-[#F1F3F5]'">
   <!-- Menú lateral fijo — solo escritorio -->
-  <app-sidebar class="hidden lg:block shrink-0" />
+  <app-side-nav class="hidden lg:block shrink-0 z-10" [tone]="navTone()" (toneChange)="setNavTone($event)" />
 
   <!-- Menú lateral deslizante — móvil/tablet -->
   @if (drawerOpen()) {
@@ -18,9 +18,17 @@
   </div>
 
   <!-- Contenido -->
-  <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-    <app-header (openSidebar)="openSidebar()" />
-    <main class="flex-1 overflow-x-hidden overflow-y-auto bg-sx-bg">
+  <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-sx-bg lg:my-2 lg:mr-2 lg:rounded-[20px] lg:shadow-[0_0_0_1px_rgba(10,20,40,0.06),0_10px_30px_-18px_rgba(10,20,40,0.2)]">
+    <!-- Solo móvil/tablet: botón de menú y marca (en escritorio no hay barra superior) -->
+    <div class="lg:hidden h-14 flex items-center gap-3 px-5 shrink-0 border-b border-sx-border bg-(--sx-raised)">
+      <button class="sx-icon-btn" (click)="openSidebar()" aria-label="Abrir menú">
+        <app-icon name="bars-3" svgClass="w-4 h-4" />
+      </button>
+      <a routerLink="/dashboard" aria-label="Basiko, ir al panel" class="flex">
+        <img src="/basiko-logo.png" alt="Basiko" width="696" height="187" class="h-5.5 w-auto block" />
+      </a>
+    </div>
+    <main appElasticScroll class="flex-1 overflow-x-hidden overflow-y-auto bg-sx-bg">
       <div class="max-w-7xl mx-auto py-8 lg:py-10 px-5 lg:px-10">
         <router-outlet />
       </div>
@@ -28,4 +36,5 @@
   </div>
 
   <app-fiscal-profile-dialog />
+  <app-help-dialog />
 </div>

@@ -9,8 +9,8 @@
 
   <!-- ─── Invoice modal — se abre apenas se elige el tipo de factura a comparar ─── -->
   @if (showInvoiceModal()) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4" (click)="closeInvoiceModal()">
-    <div class="bg-white rounded-lg p-6 w-[min(94vw,760px)] h-[min(90vh,720px)] flex flex-col" (click)="$event.stopPropagation()">
+  <div class="sx-overlay" (click)="closeInvoiceModal()">
+    <div class="sx-modal bg-white rounded-3xl p-6 w-[min(94vw,760px)] h-[min(90vh,720px)] flex flex-col" (click)="$event.stopPropagation()">
       <div class="flex items-start justify-between mb-4 shrink-0">
         <div>
           <h2 class="text-lg font-semibold text-sx-text m-0 mb-1">Sube la factura</h2>
@@ -49,7 +49,7 @@
         <app-icon name="document" svgClass="w-7 h-7 mb-2.5" />
         <p class="text-[0.9rem] font-semibold text-sx-text m-0 mb-1">Factura</p>
         <p class="text-[0.78rem] text-sx-text-3 m-0">Arrastra el archivo aquí o haz clic para seleccionar</p>
-        <span class="inline-block mt-2 text-[0.72rem] text-[#CBD5E1]">JPG, PNG o PDF · Máx. 10MB</span>
+        <span class="inline-block mt-2 text-[0.72rem] text-sx-text-3">JPG, PNG o PDF · Máx. 10 MB</span>
       </div>
       }
       <input #invoiceCompareInput type="file" accept="image/*,.pdf" hidden (change)="onInvoiceFileSelect($event)" />
@@ -63,7 +63,7 @@
       </div>
       }
 
-      <button class="w-full py-3.5 px-4 mt-5 bg-sx-primary text-white border-none rounded-lg text-[0.95rem] font-semibold cursor-pointer transition-colors shrink-0 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:bg-sx-primary-btn"
+      <button class="w-full py-3.5 px-4 mt-5 bg-sx-primary text-white border-none rounded-full text-[0.95rem] font-medium cursor-pointer shrink-0 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:bg-sx-primary-btn transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
         [disabled]="comparisonLoading()" (click)="submitInvoice()">
         @if (comparisonLoading()) {
         <app-basiko-loader [size]="18" [onColor]="true" />
@@ -83,8 +83,8 @@
 
   <!-- ─── Resultado — gas, o luz sin tarifa Basiko equivalente ─── -->
   @if (showResultModal()) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4" (click)="closeResultModal()">
-    <div class="bg-white rounded-lg p-6 w-[min(94vw,640px)] flex flex-col" (click)="$event.stopPropagation()">
+  <div class="sx-overlay" (click)="closeResultModal()">
+    <div class="sx-modal bg-white rounded-3xl p-6 w-[min(94vw,640px)] flex flex-col" (click)="$event.stopPropagation()">
       <div class="flex items-start justify-between mb-4">
         <h2 class="text-lg font-semibold text-sx-text m-0">Resultado de la comparativa</h2>
         <button class="w-8 h-8 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all shrink-0 hover:bg-red-50 hover:text-red-500 hover:border-red-500"

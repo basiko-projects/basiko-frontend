@@ -18,6 +18,8 @@ export class ProductSelectStep implements OnChanges {
   @Input() products: EligibleProduct[] = [];
   @Input() loading = false;
   @Input() error = '';
+  /** Producto ya elegido (al volver a editar desde la revisión) */
+  @Input() initialProductId: number | null = null;
   @Output() select = new EventEmitter<number>();
 
   /** Filtro por tarifa (ej. 2.0TD/3.0TD/6.1TD) — solo tiene sentido en alta manual, cuando hay más de una
@@ -35,7 +37,8 @@ export class ProductSelectStep implements OnChanges {
   ngOnChanges(changes: SimpleChanges) {
     if (changes['products']) {
       this.selectedTariff.set(null);
-      this.pendingProductId.set(null);
+      const keep = this.initialProductId != null && this.products.some(p => p.id === this.initialProductId);
+      this.pendingProductId.set(keep ? this.initialProductId : null);
     }
   }
 

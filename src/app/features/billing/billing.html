@@ -1,86 +1,78 @@
 <div class="max-w-300">
 
-  <!-- Header -->
-  @if (isAdmin) {
-  <div class="mb-6">
-    <h1 class="text-[clamp(1.9rem,3.2vw,2.4rem)] font-semibold text-sx-text mb-1 tracking-[-0.04em] leading-[1.1]">
-      @if (available(); as a) { Tienes disponible {{ a.total | currency:'EUR':'symbol':'1.0-0' }} }
-      @else if (selectedCollaboratorName(); as name) { Autofactura de {{ name }} }
-      @else { Historial de autofacturas }
-    </h1>
-    <p class="text-sm text-sx-text-2 m-0">
-      {{ selectedCollaboratorId() ? 'Elige el período y genera su autofactura' : 'Ve a Usuarios y elige "Ver facturación" sobre un colaborador para generarle una' }}
-    </p>
+  <!-- Cabecera: título a la izquierda, período a la derecha -->
+  <div class="flex items-end justify-between gap-6 flex-wrap mb-7">
+    <div>
+      <h1 class="text-[clamp(1.9rem,3.2vw,2.4rem)] font-semibold text-sx-text mb-1 tracking-[-0.04em] leading-[1.1]">
+        @if (isAdmin) {
+        @if (selectedCollaboratorName(); as name) { Autofactura de {{ name }} } @else { Historial de autofacturas }
+        } @else { Facturación }
+      </h1>
+      <p class="text-sm text-sx-text-2 m-0">
+        @if (!isAdmin) { Elige el período y genera tu autofactura }
+        @else if (selectedCollaboratorId()) { Elige el período y genera su autofactura }
+        @else { Ve a Usuarios y elige «Ver facturación» sobre un colaborador para generarle una }
+      </p>
+    </div>
+    @if (selectedCollaboratorId()) {
+    <label class="bi-period">
+      <span class="text-[0.78rem] text-sx-text-3 font-medium">Período</span>
+      <input type="month" [ngModel]="period()" (ngModelChange)="onPeriodChange($event)" aria-label="Período" />
+    </label>
+    }
   </div>
-  } @else {
-  <div class="mb-6">
-    <h1 class="text-[clamp(1.9rem,3.2vw,2.4rem)] font-semibold text-sx-text mb-1 tracking-[-0.04em] leading-[1.1]">
-      @if (available(); as a) { Tienes disponible {{ a.total | currency:'EUR':'symbol':'1.0-0' }} }
-      @else { Autofactura }
-    </h1>
-    <p class="text-sm text-sx-text-2 m-0">Elige el período y genera tu autofactura</p>
-  </div>
-  }
 
-  <!-- Summary row: stat card + CTA (Admin con colaborador elegido, o Colaborador/Cliente viendo la suya propia) -->
+  <!-- Resumen: lo disponible manda, con el botón dentro (Admin con colaborador elegido, o Colaborador/Cliente viendo la suya) -->
   @if (selectedCollaboratorId()) {
-  <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-[1.1rem] mb-7 items-stretch">
-    <div class="bg-sx-surface border border-sx-border rounded-lg px-6 py-5 flex flex-col gap-1.5 justify-center">
-      @if (loadingAvailable()) {
-      <div class="flex items-center gap-2 text-sx-text-3 text-sm"><app-basiko-loader [size]="20" /> Consultando disponible...</div>
-      } @else if (availableError()) {
-      <div class="flex items-center gap-2 text-sx-red text-sm"><app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ availableError() }}</div>
-      } @else if (available(); as a) {
-      <span class="text-sm text-sx-text-2 font-medium">Disponible para facturar</span>
-      <span class="text-[2.2rem] font-semibold text-sx-text leading-none tracking-[0.02em]">{{ a.items.length }}</span>
-      <span class="inline-flex items-center gap-1.5 mt-0.5">
-        @let pct = trendPercent(a.weekTrend);
-        @if (pct === null) {
-        <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-sx-primary-bg text-sx-primary-text">Nuevo</span>
-        } @else {
-        <span [class]="trendBadgeClasses(pct)">
-          <app-icon [name]="pct >= 0 ? 'arrow-up' : 'arrow-down'" svgClass="w-3 h-3" />
-          {{ pct >= 0 ? '+' : '' }}{{ pct }}%
-        </span>
-        <span class="text-xs text-sx-text-3">vs. semana pasada</span>
-        }
+  @let a = available();
+  @let pct = a ? trendPercent(a.monthTrend) : null;
+  @let canGenerate = !!a && a.items.length > 0 && !generating();
+
+  <ng-template #blueBtnContent>
+    @if (generating()) { <app-basiko-loader [size]="16" [onColor]="true" /> Generando... }
+    @else { <app-icon name="document-plus" svgClass="w-4 h-4" /> Generar autofactura }
+  </ng-template>
+
+  <ng-template #availState>
+    @if (loadingAvailable()) {
+    <div class="flex items-center gap-2 text-sx-text-3 text-sm"><app-basiko-loader [size]="20" /> Consultando disponible...</div>
+    } @else if (availableError()) {
+    <div class="flex items-center gap-2 text-sx-red text-sm"><app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ availableError() }}</div>
+    }
+  </ng-template>
+
+  <!-- Sin tarjetas: la cifra como protagonista y la acción al lado -->
+  <div class="mb-8 pb-7 border-b border-sx-border flex items-end justify-between gap-6 flex-wrap sx-rise">
+    <div class="flex flex-col">
+      <span class="text-[0.8rem] text-sx-text-3 font-medium mb-3">Disponible para facturar</span>
+      @if (loadingAvailable() || availableError()) { <ng-container *ngTemplateOutlet="availState" /> }
+      @else {
+      <span class="text-[clamp(3rem,6vw,4.5rem)] font-semibold text-sx-text leading-[0.95] tracking-[-0.05em]">{{ (a?.total ?? 0) | currency:'EUR':'symbol':'1.2-2' }}</span>
+      <span class="mt-4 flex items-center gap-x-5 gap-y-2 flex-wrap text-[0.84rem] text-sx-text-2">
+        <span><strong class="text-sx-text font-semibold">{{ a?.items?.length ?? 0 }}</strong> suministros</span>
+        <span>{{ (a?.subtotal ?? 0) | currency:'EUR':'symbol':'1.2-2' }} + {{ (a?.vatAmount ?? 0) | currency:'EUR':'symbol':'1.2-2' }} IVA</span>
+        <span class="flex items-center gap-2"><strong class="text-sx-text font-semibold">{{ (a?.monthTrend?.currentTotal ?? 0) | currency:'EUR':'symbol':'1.0-0' }}</strong> nuevo este mes
+          @if (pct !== null) { <span [class]="trendBadgeClasses(pct)">{{ pct >= 0 ? '+' : '' }}{{ pct }}%</span> }</span>
       </span>
-      } @else {
-      <span class="text-sm text-sx-text-2 font-medium">Disponible para facturar</span>
-      <span class="text-[2.2rem] font-semibold text-sx-text leading-none tracking-[0.02em]">{{ 0 | currency:'EUR':'symbol':'1.0-0' }}</span>
       }
     </div>
-    <button
-      class="inline-flex items-center justify-center gap-2 min-w-52.5 py-4 px-6 bg-sx-primary-btn text-white border-none rounded-lg text-base font-semibold text-center cursor-pointer transition-colors enabled:hover:bg-sx-primary disabled:opacity-55 disabled:cursor-not-allowed"
-      [disabled]="!available() || available()!.items.length === 0 || generating()" (click)="generate()">
-      @if (generating()) {
-      <app-basiko-loader [size]="18" [onColor]="true" /> Generando...
-      } @else {
-      <app-icon name="document-plus" svgClass="w-4 h-4" /> Generar autofactura
-      }
+    <button class="sx-btn h-12! px-6! text-[0.92rem]! inline-flex items-center gap-2" [disabled]="!canGenerate" (click)="generate()">
+      <ng-container *ngTemplateOutlet="blueBtnContent" />
     </button>
   </div>
 
   @if (generateError()) {
-  <div class="flex items-center gap-2 py-2.5 px-3 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.85rem] mb-5">
+  <div class="flex items-center gap-2 py-2.5 px-3 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-[0.85rem] mb-5">
     <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ generateError() }}
   </div>
   }
   @if (lastGenerated(); as g) {
-  <div class="flex items-center gap-2 py-2.5 px-3 rounded-lg bg-sx-green-bg border border-sx-green text-sx-green text-[0.85rem] mb-5">
+  <div class="flex items-center gap-2 py-2.5 px-3 rounded-xl bg-sx-green-bg text-sx-green shadow-[inset_0_0_0_1px_rgba(34,197,120,0.3)] text-[0.85rem] mb-5">
     <app-icon name="check-circle" svgClass="w-4 h-4" />
     <span>Factura {{ g.invoiceNumber }} generada por {{ g.total | currency:'EUR':'symbol':'1.2-2' }}.</span>
     <a [href]="g.pdfUrl" target="_blank" class="font-semibold underline">Ver PDF</a>
   </div>
   }
-
-  <!-- Filtro: período, justo antes de la tabla -->
-  <div class="flex flex-col gap-1.5 max-w-45 mb-4">
-    <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Período</label>
-    <input type="month"
-      class="w-full py-2.5 px-3 bg-sx-surface border border-sx-border rounded-xl text-sm text-sx-text"
-      [ngModel]="period()" (ngModelChange)="onPeriodChange($event)" />
-  </div>
   }
 
   <!-- ─── Colaborador/Cliente: aviso si faltan datos fiscales ─── -->
@@ -89,7 +81,7 @@
     <div class="flex items-center gap-2.5 text-sx-amber text-sm">
       <app-icon name="exclamation-triangle" svgClass="w-4 h-4" />Completa tus datos fiscales para poder recibir autofacturas.
     </div>
-    <button class="py-2 px-4 bg-sx-amber text-white border-none rounded-lg text-[0.82rem] font-semibold cursor-pointer"
+    <button class="py-2 px-4 bg-sx-amber text-white border-none rounded-full text-[0.82rem] font-medium cursor-pointer transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
       (click)="profileDialog.open()">Completar datos</button>
   </div>
   }
@@ -103,13 +95,15 @@
   </app-data-table>
 
   <ng-template #pendingRowTpl let-r>
-    <td class="py-3.5 px-6 align-middle text-sm font-semibold text-sx-text first:pl-12">{{ r.clientFullName }}</td>
-    <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text text-center">{{ r.serviceType }}</td>
+    <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text first:pl-12">
+      <span class="flex items-center gap-3"><span class="dt-avatar bg-sx-surface-2 text-sx-text-2">{{ r.clientFullName | initials }}</span>{{ r.clientFullName }}</span>
+    </td>
+    <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text ">{{ serviceLabel(r.serviceType) }}</td>
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text">{{ r.phoneNumber || '—' }}</td>
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text">{{ r.amount | currency:'EUR':'symbol':'1.2-2' }}</td>
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text">{{ r.amountWithVat | currency:'EUR':'symbol':'1.2-2' }}</td>
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text last:pr-12 text-center">
-      <span [class]="pendingStatusClasses(r.status)">{{ pendingStatusLabel(r.status) }}</span>
+      <span class="dt-dot" [class]="r.status === 'Cancelled' ? 'is-red' : 'is-green'">{{ pendingStatusLabel(r.status) }}</span>
     </td>
   </ng-template>
   } @else {
@@ -121,14 +115,14 @@
   </app-data-table>
 
   <ng-template #rowTpl let-r>
-    <td class="py-3.5 px-6 align-middle text-sm font-semibold text-sx-text first:pl-12 last:pr-12">{{ r.invoiceNumber }}</td>
+    <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text first:pl-12 last:pr-12"><span class="font-mono text-[0.82rem]">{{ r.invoiceNumber }}</span></td>
     @if (isAdmin) {
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text">{{ r.collaboratorName }}</td>
     }
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text">{{ r.period | date:'MMMM yyyy' }}</td>
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text">{{ r.total | currency:'EUR':'symbol':'1.2-2' }}</td>
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text last:pr-12 text-center">
-      <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-sx-green-bg text-sx-green">{{ r.status }}</span>
+      <span class="dt-dot is-green">{{ r.status }}</span>
     </td>
   </ng-template>
   }

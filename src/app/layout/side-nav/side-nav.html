@@ -1,0 +1,100 @@
+<aside [class]="asideClass" [style.width.px]="isMini ? 68 : width()">
+
+  <!-- Marca -->
+  <div [class]="'flex items-center h-16 shrink-0 ' + (isMini ? 'justify-center px-0' : 'pl-5 pr-3')">
+    <a routerLink="/dashboard" class="flex items-center" aria-label="Basiko, ir al panel">
+      @if (isMini) {
+      <img src="/favicon.png" alt="Basiko" class="w-6.5 h-6.5 object-contain" />
+      } @else {
+      <img src="/basiko-logo.png" alt="Basiko" width="696" height="187" [class]="'h-6.5 w-auto block ' + (dark ? 'brightness-0 invert' : '')" />
+      }
+    </a>
+  </div>
+
+  <!-- Nav -->
+  <nav [class]="'flex-1 pt-2 pb-3 px-3 flex flex-col gap-0.5 ' + (isMini ? 'items-center overflow-visible' : 'overflow-y-auto overflow-x-hidden')">
+    @for (item of main; track item.route) {
+    <a [routerLink]="item.route" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="exactPath"
+      class="alt-item" [class.is-active]="rla.isActive" [attr.aria-label]="isMini ? item.label : null">
+      <app-icon [name]="item.icon" svgClass="w-4.5 h-4.5 shrink-0" />
+      @if (!isMini) { <span class="flex-1 truncate">{{ item.label }}</span> } @else { <span class="alt-tip">{{ item.label }}</span> }
+    </a>
+    }
+
+    @if (auth.isAdmin()) {
+    @if (isMini) { <div [class]="'w-6 h-px my-3 ' + (dark ? 'bg-white/15' : 'bg-sx-border')"></div> }
+    @else { <p class="alt-group">Administrador</p> }
+    @for (item of admin; track item.route) {
+    <a [routerLink]="item.route" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: false }"
+      class="alt-item" [class.is-active]="rla.isActive" [attr.aria-label]="isMini ? item.label : null">
+      <app-icon [name]="item.icon" svgClass="w-4.5 h-4.5 shrink-0" />
+      @if (!isMini) { <span class="flex-1 truncate">{{ item.label }}</span> } @else { <span class="alt-tip">{{ item.label }}</span> }
+    </a>
+    }
+    }
+  </nav>
+
+  <!-- Ayuda -->
+  @if (!isMini) {
+  <button type="button" (click)="help.open()"
+    [class]="'group mx-3 mb-3 p-4 rounded-xl text-left border-none cursor-pointer font-[inherit] shrink-0 block ' + (dark ? 'bg-white/[0.06] hover:bg-white/[0.09]' : 'bg-sx-surface shadow-[inset_0_0_0_1px_var(--sx-border)]') + ' transition-colors'">
+    <span [class]="'block text-[0.84rem] font-semibold mb-0.5 ' + (dark ? 'text-white' : 'text-sx-text')">¿Necesitas ayuda?</span>
+    <span [class]="'flex items-center gap-1.5 text-[0.75rem] ' + (dark ? 'text-white/60' : 'text-sx-text-2')">Escríbenos
+      <app-icon name="arrow-right" svgClass="w-3 h-3 transition-transform duration-400 ease-(--ease-out) group-hover:translate-x-1" /></span>
+  </button>
+  } @else {
+  <button type="button" (click)="help.open()" class="alt-item mx-auto mb-2 border-none bg-transparent cursor-pointer" aria-label="Ayuda">
+    <app-icon name="chat-bubble-left" svgClass="w-4.5 h-4.5" /><span class="alt-tip">¿Necesitas ayuda?</span>
+  </button>
+  }
+
+  <!-- Usuario -->
+  <div [class]="'relative mb-3 shrink-0 ' + (isMini ? 'mx-auto' : 'mx-3')">
+    @if (menuOpen()) {
+    <div [class]="'sx-pop absolute z-200 bg-white rounded-2xl p-1.5 shadow-[0_30px_70px_-20px_rgba(10,20,40,0.28),0_0_0_1px_rgba(10,20,40,0.06)] ' +
+      (isMini ? 'origin-bottom-left bottom-0 left-[calc(100%+12px)] w-60' : 'origin-bottom bottom-[calc(100%+8px)] left-0 right-0')"
+      (click)="$event.stopPropagation()">
+      <button class="flex items-center gap-2.5 w-full py-2 px-3 rounded-lg bg-transparent border-none cursor-pointer text-[0.84rem] font-medium text-left transition-colors text-sx-text-2 hover:bg-[rgba(10,20,40,0.05)] hover:text-sx-text"
+        (click)="profileDialog.open(); menuOpen.set(false)">
+        <app-icon name="identification" svgClass="w-4 h-4" /> Mi perfil
+      </button>
+      <button type="button" role="switch" [attr.aria-checked]="dark" (click)="toneChange.emit(dark ? 'light' : 'dark')"
+        class="flex items-center gap-2.5 w-full py-2 px-3 rounded-lg bg-transparent border-none cursor-pointer text-[0.84rem] font-medium text-left transition-colors text-sx-text-2 hover:bg-[rgba(10,20,40,0.05)] hover:text-sx-text">
+        <app-icon name="sun" svgClass="w-4 h-4" />
+        <span class="flex-1">Menú oscuro</span>
+        <span [class]="'tone-switch' + (dark ? ' is-on' : '')"><span></span></span>
+      </button>
+      <div class="h-px bg-sx-border my-1 mx-2"></div>
+      <button class="flex items-center gap-2.5 w-full py-2 px-3 rounded-lg bg-transparent border-none cursor-pointer text-[0.84rem] font-medium text-left transition-colors text-sx-red hover:bg-sx-red-bg"
+        (click)="auth.logout()">
+        <app-icon name="arrow-right-on-rectangle" svgClass="w-4 h-4" /> Cerrar sesión
+      </button>
+    </div>
+    }
+    <button type="button" (click)="toggleMenu($event)" [attr.aria-expanded]="menuOpen()" aria-label="Menú de usuario"
+      [class]="'flex items-center gap-2.5 border-none cursor-pointer text-left transition-colors ' +
+        (isMini ? 'p-0 bg-transparent' : 'w-full p-2.5 rounded-xl ' + (dark ? 'bg-white/[0.06] hover:bg-white/[0.1]' : 'bg-[rgba(10,20,40,0.03)] shadow-[inset_0_0_0_1px_var(--sx-border)] hover:bg-[rgba(10,20,40,0.06)]'))">
+      <span class="w-8.5 h-8.5 rounded-full grid place-items-center text-[0.8rem] font-semibold text-white shrink-0 bg-linear-135 from-sx-primary to-[#7FB8FF]">{{ getInitial() }}</span>
+      @if (!isMini) {
+      <span class="min-w-0 flex-1">
+        <b [class]="'block text-[0.8rem] font-medium truncate ' + (dark ? 'text-white' : 'text-sx-text')">{{ auth.currentUser()?.name || 'Administrador' }}</b>
+        <small [class]="'block text-[0.7rem] truncate ' + (dark ? 'text-white/50' : 'text-sx-text-3')">{{ auth.currentUser()?.email || 'Bienvenido a Basiko' }}</small>
+      </span>
+      <app-icon name="chevron-down" [svgClass]="'w-3 h-3 transition-transform duration-400 ease-(--ease-out) ' + (dark ? 'text-white/50' : 'text-sx-text-3')" [class.rotate-180]="!menuOpen()" />
+      }
+    </button>
+  </div>
+</aside>
+
+<!-- Tirador: arrastrar para cambiar el ancho; casi a cero se queda solo con iconos. Doble clic: plegar/desplegar -->
+<div class="rail-handle" role="separator" aria-orientation="vertical" tabindex="0"
+  [attr.aria-label]="isMini ? 'Desplegar menú' : 'Cambiar ancho del menú'"
+  [class.is-dragging]="dragging()"
+  (pointerdown)="startDrag($event)" (dblclick)="toggleMini()" (keydown)="onHandleKey($event)">
+  <span></span>
+</div>
+<!-- Plegar/desplegar: botón discreto en el borde, solo visible al pasar el ratón por el menú -->
+<button type="button" class="rail-toggle" (click)="toggleMini()" [attr.aria-label]="isMini ? 'Desplegar menú' : 'Plegar menú'"
+  [attr.title]="isMini ? 'Desplegar menú' : 'Plegar menú'">
+  <app-icon name="chevron-right" svgClass="w-3 h-3" class="flex transition-transform duration-300" [class.rotate-180]="!isMini" />
+</button>

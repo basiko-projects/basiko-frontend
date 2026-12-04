@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { toDateParam } from '../../shared/utils/date-param';
 import { RouterLink } from '@angular/router';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -12,27 +13,20 @@ import { StatsService } from '../../core/services/stats.service';
 import { UsersService } from '../../core/services/users.service';
 import { DashboardKpi, DashboardTimeseriesPoint, StatsGroupBy } from '../../core/models/stats.model';
 import { Icon, IconName } from '../../shared/components/icon/icon';
+import { EvolutionBlock } from './evolution-block/evolution-block';
 
 interface CollaboratorOption { id: string | null; label: string; }
 
 interface KpiDisplay { hasData: boolean; pct: number; arrowUp: boolean; good: boolean; }
 
-interface QuickAction {
-  title:    string;
-  subtitle: string;
-  icon:     IconName;
-  route:    string;
-}
-
 type Period = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
 
-function toDateParam(d: Date): string { return d.toISOString().split('T')[0]; }
 function pad2(n: number): string { return String(n).padStart(2, '0'); }
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, SkeletonModule, FormsModule, DatePickerModule, PopoverModule, SelectModule, Icon],
+  imports: [RouterLink, CurrencyPipe, NgTemplateOutlet, SkeletonModule, FormsModule, DatePickerModule, PopoverModule, SelectModule, Icon, EvolutionBlock],
   templateUrl: './dashboard.html',
 })
 export class DashboardComponent implements OnInit {
@@ -63,10 +57,9 @@ export class DashboardComponent implements OnInit {
   customFrom: Date | null = null;
   customTo:   Date | null = null;
 
-  showSupplies    = true;
-  showComparisons = true;
-
   timeseries: DashboardTimeseriesPoint[] = [];
+  prevTimeseries: DashboardTimeseriesPoint[] = [];
+
   groupBy: StatsGroupBy = 'day';
 
   periods = [
@@ -78,68 +71,10 @@ export class DashboardComponent implements OnInit {
     { key: 'custom'  as Period, label: 'Personalizado' },
   ];
 
-  private readonly allQuickActions: QuickAction[] = [
-    { title: 'Nueva oferta',   subtitle: 'Crear tarifa de luz, gas o internet', icon: 'bolt',           route: '/services' },
-    { title: 'Usuarios',       subtitle: 'Gestionar usuarios de la plataforma', icon: 'users',          route: '/users' },
-    { title: 'Comparaciones',  subtitle: 'Ver actividad reciente de usuarios',  icon: 'chart-bar',      route: '/comparison-history' },
-    { title: 'Suministros',    subtitle: 'Gestionar contratos activos',        icon: 'document-check', route: '/supplies' },
-  ];
-
-  /** Admin ve las 4; el resto de roles solo "Nueva oferta" y "Suministros". */
-  get quickActions(): QuickAction[] {
-    if (this.auth.isAdmin()) return this.allQuickActions;
-    return this.allQuickActions.filter(a => a.title === 'Nueva oferta' || a.title === 'Suministros');
-  }
-
   get chartRangeLabel(): string {
     const [start, end] = this.currentRange();
     const fmt = (d: Date) => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
     return `${fmt(start)} – ${fmt(end)}`;
-  }
-
-  get chart() {
-    const pts = this.timeseries;
-    const n = pts.length;
-    const plotLeft = 44, plotRight = 530, plotTop = 8, plotBottom = 158;
-    const step = n > 1 ? (plotRight - plotLeft) / (n - 1) : 0;
-    const xs = pts.map((_, i) => plotLeft + i * step);
-
-    const activeValues: number[] = [];
-    if (this.showSupplies)    pts.forEach(p => activeValues.push(p.supplies));
-    if (this.showComparisons) pts.forEach(p => activeValues.push(p.comparisons));
-    const rawMax  = activeValues.length ? Math.max(...activeValues) : 0;
-    const niceMax = Math.max(5, Math.ceil(rawMax / 5) * 5);
-
-    const yFor = (v: number) => plotBottom - (v / niceMax) * (plotBottom - plotTop);
-
-    const linePath = (values: number[]) =>
-      values.length ? values.map((v, i) => `${i === 0 ? 'M' : 'L'} ${xs[i]},${yFor(v)}`).join(' ') : '';
-
-    const areaPath = (values: number[]) => {
-      if (!values.length) return '';
-      return `${linePath(values)} L ${xs[xs.length - 1]},${plotBottom} L ${xs[0]},${plotBottom} Z`;
-    };
-
-    const suppliesValues    = pts.map(p => p.supplies);
-    const comparisonsValues = pts.map(p => p.comparisons);
-
-    const gridYs = [8, 38, 68, 98, 128, 158];
-    const gridLabels = gridYs.map((y, i) => ({ y, value: Math.round(niceMax * (5 - i) / 5) }));
-
-    const labelStep = n > 8 ? Math.ceil(n / 6) : 1;
-    const xLabels = pts
-      .map((p, i) => ({ x: xs[i], label: this.formatBucketLabel(p.date) }))
-      .filter((_, i) => i % labelStep === 0 || i === n - 1);
-
-    return {
-      n,
-      suppliesPath:    this.showSupplies    ? linePath(suppliesValues)    : '',
-      suppliesArea:    this.showSupplies    ? areaPath(suppliesValues)    : '',
-      comparisonsPath: this.showComparisons ? linePath(comparisonsValues) : '',
-      comparisonsArea: this.showComparisons ? areaPath(comparisonsValues) : '',
-      gridLabels,
-      xLabels,
-    };
   }
 
   ngOnInit() {
@@ -228,6 +163,15 @@ export class DashboardComponent implements OnInit {
     const spanDays = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
     this.groupBy = this.groupByForSpan(spanDays);
 
+    // Periodo anterior de la misma duración, para comparar
+    const prevEnd = new Date(start); prevEnd.setDate(prevEnd.getDate() - 1);
+    const prevStart = new Date(prevEnd); prevStart.setDate(prevStart.getDate() - (spanDays - 1));
+    this.prevTimeseries = [];
+    this.stats.getDashboard({
+      from: toDateParam(prevStart), to: toDateParam(prevEnd), groupBy: this.groupBy,
+      collaboratorId: this.selectedCollaboratorId ?? undefined,
+    }).subscribe({ next: r => this.prevTimeseries = r.timeseries ?? [], error: () => {} });
+
     this.stats.getDashboard({
       from: toDateParam(start),
       to:   toDateParam(end),
@@ -265,8 +209,4 @@ export class DashboardComponent implements OnInit {
     return good ? `${base} bg-sx-primary-bg text-sx-primary-text` : `${base} bg-sx-red-bg text-sx-red`;
   }
 
-  legendItemClasses(dim: boolean): string {
-    const base = 'inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[0.78rem] font-medium text-sx-text-2 p-0 transition-opacity';
-    return dim ? `${base} opacity-40` : base;
-  }
 }

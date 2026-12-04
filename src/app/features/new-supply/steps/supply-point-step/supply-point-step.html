@@ -1,46 +1,49 @@
 <form class="flex flex-col gap-4.5" (submit)="$event.preventDefault(); submitForm()">
+  @if (hasAi) {
+  <div class="sx-ai-legend"><span class="sx-ai-legend__ic"></span>Los campos marcados los ha leído la IA de la factura. Revísalos antes de continuar.</div>
+  }
   <div class="grid grid-cols-[1fr_140px] gap-4 max-[480px]:grid-cols-1">
     <div class="flex flex-col gap-[0.45rem]">
       <label class="text-[0.82rem] font-semibold text-sx-text">Dirección del punto de suministro *</label>
-      <input id="sp-street" type="text" [class]="formInputClasses(!!streetAddressError)" [(ngModel)]="supplyPointData.streetAddress" name="streetAddress"
+      <input id="sp-street" [class.sx-ai-field]="isAi('streetAddress')" type="text" [class]="formInputClasses(!!streetAddressError)" [(ngModel)]="supplyPointData.streetAddress" name="streetAddress"
         placeholder="Calle" autocomplete="nope" />
       @if (streetAddressError) { <span class="text-[0.76rem] text-sx-red">{{ streetAddressError }}</span> }
     </div>
     <div class="flex flex-col gap-[0.45rem]">
       <label class="text-[0.82rem] font-semibold text-sx-text">Número *</label>
-      <input id="sp-number" type="text" [class]="formInputClasses(!!numberError)" [(ngModel)]="supplyPointData.number" name="number"
+      <input id="sp-number" [class.sx-ai-field]="isAi('number')" type="text" [class]="formInputClasses(!!numberError)" [(ngModel)]="supplyPointData.number" name="number"
         placeholder="Nº" autocomplete="nope" />
       @if (numberError) { <span class="text-[0.76rem] text-sx-red">{{ numberError }}</span> }
     </div>
   </div>
   <div class="grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
     <div class="flex flex-col gap-[0.45rem]">
-      <input type="text" [class]="formInputClasses(false)" [(ngModel)]="supplyPointData.floor" name="floor" placeholder="Piso" autocomplete="nope" />
+      <input type="text" [class]="formInputClasses(false)" [(ngModel)]="supplyPointData.floor" name="floor" [class.sx-ai-field]="isAi('floor')" placeholder="Piso" autocomplete="nope" />
     </div>
     <div class="flex flex-col gap-[0.45rem]">
-      <input type="text" [class]="formInputClasses(false)" [(ngModel)]="supplyPointData.door" name="door" placeholder="Puerta" autocomplete="nope" />
+      <input type="text" [class]="formInputClasses(false)" [(ngModel)]="supplyPointData.door" name="door" [class.sx-ai-field]="isAi('door')" placeholder="Puerta" autocomplete="nope" />
     </div>
   </div>
   <div class="grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
     <div class="flex flex-col gap-[0.45rem]">
-      <input id="sp-postal-code" type="text" [class]="formInputClasses(!!postalCodeError)" [(ngModel)]="supplyPointData.postalCode" name="postalCode"
+      <input id="sp-postal-code" [class.sx-ai-field]="isAi('postalCode')" type="text" [class]="formInputClasses(!!postalCodeError)" [(ngModel)]="supplyPointData.postalCode" name="postalCode"
         placeholder="Código Postal" maxlength="5" autocomplete="nope" />
       @if (postalCodeError) { <span class="text-[0.76rem] text-sx-red">{{ postalCodeError }}</span> }
     </div>
     <div class="flex flex-col gap-[0.45rem]">
-      <input id="sp-province" type="text" [class]="formInputClasses(!!provinceError)" [(ngModel)]="supplyPointData.province" name="province"
+      <input id="sp-province" [class.sx-ai-field]="isAi('province')" type="text" [class]="formInputClasses(!!provinceError)" [(ngModel)]="supplyPointData.province" name="province"
         placeholder="Provincia" autocomplete="nope" />
       @if (provinceError) { <span class="text-[0.76rem] text-sx-red">{{ provinceError }}</span> }
     </div>
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <input id="sp-city" type="text" [class]="formInputClasses(!!cityError)" [(ngModel)]="supplyPointData.city" name="city" placeholder="Localidad" autocomplete="nope" />
+    <input id="sp-city" [class.sx-ai-field]="isAi('city')" type="text" [class]="formInputClasses(!!cityError)" [(ngModel)]="supplyPointData.city" name="city" placeholder="Localidad" autocomplete="nope" />
     @if (cityError) { <span class="text-[0.76rem] text-sx-red">{{ cityError }}</span> }
   </div>
   @if (requiresCups()) {
   <div class="flex flex-col gap-[0.45rem]">
     <label class="text-[0.82rem] font-semibold text-sx-text">CUPS *</label>
-    <input id="sp-cups" type="text" [class]="formInputClasses(!!cupsError)" [ngModel]="supplyPointData.cups" (ngModelChange)="onCupsInput($event)" name="cups"
+    <input id="sp-cups" [class.sx-ai-field]="isAi('cups')" type="text" [class]="formInputClasses(!!cupsError)" [ngModel]="supplyPointData.cups" (ngModelChange)="onCupsInput($event)" name="cups"
       placeholder="ES0021309584339948938JN0F" maxlength="22" />
     @if (cupsError) { <span class="text-[0.76rem] text-sx-red">{{ cupsError }}</span> }
   </div>

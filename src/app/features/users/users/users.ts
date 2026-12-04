@@ -19,10 +19,12 @@ import { FiscalProfileDialogService } from '../../../shared/services/fiscal-prof
 import { BillingContextService } from '../../../shared/services/billing-context.service';
 import { Icon } from '../../../shared/components/icon/icon';
 
+import { InitialsPipe } from '../../../shared/utils/initials.pipe';
+
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [
+  imports: [InitialsPipe, 
     DatePipe, FormsModule,
     ButtonModule, TagModule, SelectModule, TooltipModule, ToastModule, ConfirmDialogModule, PopoverModule,
     UserFormComponent, DataTableComponent, Icon,
@@ -46,6 +48,16 @@ export class UsersComponent implements OnInit {
   editingUser:  UserItem | null = null;
   page          = 1;
   pageSize      = 10;
+
+  /** Usuario cuyo menú de acciones está abierto */
+  menuUser = signal<UserItem | null>(null);
+  openMenu(ev: Event, u: UserItem, pop: Popover) {
+    if (this.menuUser()?.id === u.id) { pop.hide(); return; }
+    const target = (ev.currentTarget ?? ev.target) as HTMLElement;
+    pop.hide();
+    this.menuUser.set(u);
+    setTimeout(() => pop.show(ev, target));
+  }
 
   get tableColumns(): DataTableColumn[] {
     return [
@@ -171,10 +183,4 @@ export class UsersComponent implements OnInit {
     if (e.key === 'verified') verificadoPop.toggle(e.event);
   }
 
-  roleSelectClasses(role: string): string {
-    const base = 'py-1 px-2.5 rounded-lg text-[0.69rem] font-semibold uppercase tracking-wider border-none cursor-pointer';
-    if (role === 'Collaborator') return `${base} bg-sx-green-bg text-sx-green`;
-    if (role === 'Client')       return `${base} bg-sx-surface-2 text-sx-text-2`;
-    return `${base} bg-sx-primary-bg text-sx-primary`;
-  }
 }
