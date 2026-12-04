@@ -19,7 +19,7 @@ export class ResultStep {
   @Output() correct = new EventEmitter<void>();
 
   resultTitleClasses(isError: boolean): string {
-    const base = 'text-2xl font-bold m-0 mb-3 -tracking-[0.02em] leading-[1.3]';
-    return isError ? `${base} text-[#DC2626]` : `${base} text-[#0F172A]`;
+    const base = 'text-[1.75rem] font-semibold m-0 mb-3 tracking-[-0.04em] leading-[1.15] animate-[rise-in_700ms_var(--ease-out)_120ms_both]';
+    return isError ? `${base} text-sx-text` : `${base} text-sx-text`;
   }
 }

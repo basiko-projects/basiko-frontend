@@ -3,7 +3,7 @@
   <!-- Header -->
   @if (isAdmin) {
   <div class="mb-6">
-    <h1 class="text-[2.1rem] font-bold text-sx-text mb-1 tracking-tight leading-[1.15]">
+    <h1 class="text-[clamp(1.9rem,3.2vw,2.4rem)] font-semibold text-sx-text mb-1 tracking-[-0.04em] leading-[1.1]">
       @if (available(); as a) { Tienes disponible {{ a.total | currency:'EUR':'symbol':'1.0-0' }} }
       @else if (selectedCollaboratorName(); as name) { Autofactura de {{ name }} }
       @else { Historial de autofacturas }
@@ -14,7 +14,7 @@
   </div>
   } @else {
   <div class="mb-6">
-    <h1 class="text-[2.1rem] font-bold text-sx-text mb-1 tracking-tight leading-[1.15]">
+    <h1 class="text-[clamp(1.9rem,3.2vw,2.4rem)] font-semibold text-sx-text mb-1 tracking-[-0.04em] leading-[1.1]">
       @if (available(); as a) { Tienes disponible {{ a.total | currency:'EUR':'symbol':'1.0-0' }} }
       @else { Autofactura }
     </h1>
@@ -32,11 +32,11 @@
       <div class="flex items-center gap-2 text-sx-red text-sm"><app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ availableError() }}</div>
       } @else if (available(); as a) {
       <span class="text-sm text-sx-text-2 font-medium">Disponible para facturar</span>
-      <span class="text-[2.2rem] font-bold text-sx-text leading-none tracking-[0.02em]">{{ a.items.length }}</span>
+      <span class="text-[2.2rem] font-semibold text-sx-text leading-none tracking-[0.02em]">{{ a.items.length }}</span>
       <span class="inline-flex items-center gap-1.5 mt-0.5">
         @let pct = trendPercent(a.weekTrend);
         @if (pct === null) {
-        <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-bold bg-sx-primary-bg text-sx-primary-text">Nuevo</span>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-sx-primary-bg text-sx-primary-text">Nuevo</span>
         } @else {
         <span [class]="trendBadgeClasses(pct)">
           <app-icon [name]="pct >= 0 ? 'arrow-up' : 'arrow-down'" svgClass="w-3 h-3" />
@@ -47,11 +47,11 @@
       </span>
       } @else {
       <span class="text-sm text-sx-text-2 font-medium">Disponible para facturar</span>
-      <span class="text-[2.2rem] font-bold text-sx-text leading-none tracking-[0.02em]">{{ 0 | currency:'EUR':'symbol':'1.0-0' }}</span>
+      <span class="text-[2.2rem] font-semibold text-sx-text leading-none tracking-[0.02em]">{{ 0 | currency:'EUR':'symbol':'1.0-0' }}</span>
       }
     </div>
     <button
-      class="inline-flex items-center justify-center gap-2 min-w-52.5 py-4 px-6 bg-sx-primary-btn text-white border-none rounded-lg text-base font-bold text-center cursor-pointer transition-colors enabled:hover:bg-sx-primary disabled:opacity-55 disabled:cursor-not-allowed"
+      class="inline-flex items-center justify-center gap-2 min-w-52.5 py-4 px-6 bg-sx-primary-btn text-white border-none rounded-lg text-base font-semibold text-center cursor-pointer transition-colors enabled:hover:bg-sx-primary disabled:opacity-55 disabled:cursor-not-allowed"
       [disabled]="!available() || available()!.items.length === 0 || generating()" (click)="generate()">
       @if (generating()) {
       <app-basiko-loader [size]="18" [onColor]="true" /> Generando...
@@ -78,7 +78,7 @@
   <div class="flex flex-col gap-1.5 max-w-45 mb-4">
     <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Período</label>
     <input type="month"
-      class="w-full py-2.5 px-3 bg-sx-surface border border-sx-border-2 rounded-lg text-sm text-sx-text"
+      class="w-full py-2.5 px-3 bg-sx-surface border border-sx-border rounded-xl text-sm text-sx-text"
       [ngModel]="period()" (ngModelChange)="onPeriodChange($event)" />
   </div>
   }
@@ -128,7 +128,7 @@
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text">{{ r.period | date:'MMMM yyyy' }}</td>
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text">{{ r.total | currency:'EUR':'symbol':'1.2-2' }}</td>
     <td class="py-3.5 px-6 align-middle text-sm font-medium text-sx-text last:pr-12 text-center">
-      <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-sx-green-bg text-sx-green">{{ r.status }}</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-sx-green-bg text-sx-green">{{ r.status }}</span>
     </td>
   </ng-template>
   }

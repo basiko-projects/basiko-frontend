@@ -3,7 +3,7 @@
   <!-- Título -->
   <div class="mb-5 flex items-start justify-between gap-4">
     <div>
-      <h1 class="text-xl font-bold text-sx-text mb-0.5">Servicios</h1>
+      <h1 class="text-xl font-semibold text-sx-text mb-0.5">Servicios</h1>
       <p class="text-xs text-sx-text-3 m-0">Gestiona las tarifas de todos los suministros</p>
     </div>
     <div class="flex items-center gap-2 shrink-0">
@@ -62,7 +62,7 @@
     </div>
     }
     <button
-      class="w-7 h-7 rounded-lg border-[1.5px] border-dashed border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center text-[11px] transition-all hover:border-sx-primary hover:text-sx-primary"
+      class="w-7 h-7 rounded-lg border border-dashed border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center text-[11px] transition-all hover:border-sx-primary hover:text-sx-primary"
       (click)="showNewTarifaForm = true" title="Nueva tarifa">
       <app-icon name="plus" svgClass="w-4 h-4" />
     </button>
@@ -120,7 +120,7 @@
             <span class="text-xs text-sx-text-3">—</span>
             }
             @if (missingExternalTariff(p)) {
-            <span class="inline-flex items-center gap-1 px-1.75 py-0.5 rounded-lg text-[10px] font-bold bg-[#FEF3C7] text-[#B45309]"
+            <span class="inline-flex items-center gap-1 px-1.75 py-0.5 rounded-lg text-[10px] font-semibold bg-sx-amber-bg text-[#B45309]"
               title="Este producto no tiene tarifa de Gana asignada — los suministros con este producto no se podrán enviar">
               <app-icon name="exclamation-triangle" svgClass="w-2.75 h-2.75" /> Falta tarifa de Gana
             </span>
@@ -140,10 +140,10 @@
               }
             </button>
             <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-[#D97706] hover:bg-[rgba(217,119,6,0.08)]"
+              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-sx-amber hover:bg-[rgba(217,119,6,0.08)]"
               title="Editar" (click)="startEditProduct(p.id)"><app-icon name="pencil" svgClass="w-4 h-4" /></button>
             <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FECACA] hover:text-[#DC2626] hover:bg-[#FEF2F2]"
+              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FECACA] hover:text-sx-red hover:bg-sx-red-bg"
               title="Eliminar" (click)="deleteConfirmId.set(p.id)"><app-icon name="trash" svgClass="w-4 h-4" /></button>
           </div>
         </td>
@@ -166,14 +166,14 @@
       <div class="border border-sx-border rounded-lg py-3.5 px-4 mb-2.5 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[13px] font-bold text-sx-text">Potencia BOE actual</span>
+            <span class="text-[13px] font-semibold text-sx-text">Potencia BOE actual</span>
             <span class="text-[11px] text-sx-text-3">{{ activeTarifa()!.boePeriods![0].validFrom }}{{
               activeTarifa()!.boePeriods![0].validUntil ? ' → ' + activeTarifa()!.boePeriods![0].validUntil : ''
               }}</span>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-[#D97706] hover:bg-[rgba(217,119,6,0.08)]"
+              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-sx-amber hover:bg-[rgba(217,119,6,0.08)]"
               title="Editar" (click)="editingBoeData = buildEditBoe(); showBoe = true">
               <app-icon name="pencil" svgClass="w-4 h-4" />
             </button>
@@ -183,7 +183,7 @@
           @for (b of activeTarifa()!.boePeriods; track b.period) {
           <div class="flex flex-col items-center gap-0.75 min-w-12">
             <span
-              class="inline-block py-0.5 px-2 rounded text-[11px] font-bold bg-sx-surface-2 text-sx-text-2 border border-sx-border">{{
+              class="inline-block py-0.5 px-2 rounded text-[11px] font-semibold bg-sx-surface-2 text-sx-text-2 border border-sx-border">{{
               b.period }}</span>
             <span
               class="text-xs font-semibold tabular-nums text-sx-text bg-sx-surface border border-sx-border rounded-lg py-1 px-2 w-full text-center">{{
@@ -216,7 +216,7 @@
       <div class="border border-sx-border rounded-lg py-3.5 px-4 mb-2.5 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[13px] font-bold text-sx-text">{{ dist.name }}</span>
+            <span class="text-[13px] font-semibold text-sx-text">{{ dist.name }}</span>
             @if (dist.margin !== null && dist.margin !== undefined) {
             <span class="text-[11px] text-sx-text-3 bg-sx-surface-2 py-0.5 px-1.75 rounded">margen: {{ dist.margin
               }}</span>
@@ -229,7 +229,7 @@
             <span class="text-[11px] text-sx-text-3">{{ dist.validFrom }}{{ dist.validUntil ? ' → ' + dist.validUntil :
               '' }}</span>
             <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-[#D97706] hover:bg-[rgba(217,119,6,0.08)]"
+              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-sx-amber hover:bg-[rgba(217,119,6,0.08)]"
               title="Editar" (click)="editingOmieData = dist; showOmie = true">
               <app-icon name="pencil" svgClass="w-4 h-4" />
             </button>
@@ -240,7 +240,7 @@
           @for (p of dist.periods; track p.period) {
           <div class="flex flex-col items-center gap-0.75 min-w-12">
             <span
-              class="inline-block py-0.5 px-2 rounded text-[11px] font-bold bg-sx-surface-2 text-sx-text-2 border border-sx-border">{{
+              class="inline-block py-0.5 px-2 rounded text-[11px] font-semibold bg-sx-surface-2 text-sx-text-2 border border-sx-border">{{
               p.period }}</span>
             <span
               class="text-xs font-semibold tabular-nums text-sx-text bg-sx-surface border border-sx-border rounded-lg py-1 px-2 w-full text-center">{{
@@ -363,8 +363,8 @@
   <div class="bg-sx-surface rounded-lg p-6 w-[min(92vw,520px)] max-h-[85vh] overflow-y-auto shadow-[0_20px_40px_rgba(0,0,0,0.18)] animate-[slide-up-in_180ms_ease-out] flex flex-col gap-4"
     (click)="$event.stopPropagation()">
     <div class="flex items-start justify-between gap-3">
-      <span class="text-lg font-bold text-sx-text">Sincronización con Gana</span>
-      <button class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 hover:text-[#DC2626] hover:border-[#FECACA] hover:bg-[#FEF2F2]"
+      <span class="text-lg font-semibold text-sx-text">Sincronización con Gana</span>
+      <button class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 hover:text-sx-red hover:border-[#FECACA] hover:bg-sx-red-bg"
         (click)="closeGanaSyncResult()"><app-icon name="x-mark" svgClass="w-3.5 h-3.5" /></button>
     </div>
 
@@ -381,7 +381,7 @@
 
     @if (res.warnings.length) {
     <div class="flex flex-col gap-1.5">
-      <span class="text-[0.8rem] font-bold text-sx-amber flex items-center gap-1.5">
+      <span class="text-[0.8rem] font-semibold text-sx-amber flex items-center gap-1.5">
         <app-icon name="exclamation-triangle" svgClass="w-4 h-4" /> Avisos ({{ res.warnings.length }})
       </span>
       <ul class="flex flex-col gap-1.5 m-0 pl-4 text-[0.8rem] text-sx-text-2">
@@ -424,14 +424,14 @@
     class="bg-sx-surface rounded-lg py-7 px-6 w-85 text-center shadow-[0_20px_40px_rgba(0,0,0,0.18)] animate-[slide-up-in_180ms_ease-out]"
     (click)="$event.stopPropagation()">
     <div class="text-[28px] text-[#F59E0B] mb-2.5"><app-icon name="exclamation-triangle" svgClass="w-4 h-4" /></div>
-    <h3 class="text-[15px] font-bold text-sx-text m-0 mb-1.5">Eliminar producto</h3>
+    <h3 class="text-[15px] font-semibold text-sx-text m-0 mb-1.5">Eliminar producto</h3>
     <p class="text-[13px] text-sx-text-3 m-0 mb-5">Esta acción no se puede deshacer. ¿Continuar?</p>
     <div class="flex justify-center gap-2.5">
       <button
         class="py-2 px-4.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 text-[13px] cursor-pointer transition-colors hover:bg-sx-surface-2 disabled:opacity-60 disabled:cursor-not-allowed"
         (click)="deleteConfirmId.set(null)" [disabled]="deleting()">Cancelar</button>
       <button
-        class="flex items-center gap-1.5 py-2 px-4.5 rounded-lg bg-[#DC2626] text-white border-none text-[13px] font-semibold cursor-pointer transition-colors hover:enabled:bg-[#B91C1C] disabled:opacity-60 disabled:cursor-not-allowed"
+        class="flex items-center gap-1.5 py-2 px-4.5 rounded-lg bg-sx-red text-white border-none text-[13px] font-semibold cursor-pointer transition-colors hover:enabled:bg-[#B91C1C] disabled:opacity-60 disabled:cursor-not-allowed"
         (click)="doDeleteProduct()" [disabled]="deleting()">
         @if (deleting()) { <app-basiko-loader [size]="14" /> } Eliminar
       </button>
@@ -449,11 +449,11 @@
     (click)="$event.stopPropagation()">
     <div class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-2">
-        <span class="text-[17px] md:text-xl font-bold text-sx-text leading-[1.2]">{{ viewingProduct().name }}</span>
+        <span class="text-[17px] md:text-xl font-semibold text-sx-text leading-[1.2]">{{ viewingProduct().name }}</span>
         <div class="flex items-center gap-1.5 flex-wrap">
           @if (activeTarifa()?.code) {
           <span
-            class="py-0.75 px-2.25 rounded-lg text-[11px] font-bold bg-sx-primary-bg text-sx-primary-text border border-sx-border-2 tracking-wide">{{
+            class="py-0.75 px-2.25 rounded-lg text-[11px] font-semibold bg-sx-primary-bg text-sx-primary-text border border-sx-border-2 tracking-wide">{{
             activeTarifa()!.code }}</span>
           }
           <span [class]="productTypeBadgeClasses(viewingProduct().type)">{{ typeLabel(viewingProduct().type) }}</span>
@@ -462,7 +462,7 @@
           <span [class]="commissionBadgeClasses(viewingProduct().fixedCommissionAmount)">{{
             commissionLabel(viewingProduct().fixedCommissionAmount) }}</span>
           @if (viewingProduct().providerName) {
-          <span class="inline-flex items-center gap-1.25 py-0.5 px-2 rounded-lg text-[10px] font-bold tracking-wide bg-sx-surface-2 text-sx-text-2">
+          <span class="inline-flex items-center gap-1.25 py-0.5 px-2 rounded-lg text-[10px] font-semibold tracking-wide bg-sx-surface-2 text-sx-text-2">
             @if (viewingProduct().providerLogoUrl) {
             <img [src]="viewingProduct().providerLogoUrl" [alt]="viewingProduct().providerName" class="w-3 h-3 rounded object-contain" />
             }
@@ -472,7 +472,7 @@
         </div>
       </div>
       <button
-        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 hover:text-[#DC2626] hover:border-[#FECACA] hover:bg-[#FEF2F2]"
+        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 hover:text-sx-red hover:border-[#FECACA] hover:bg-sx-red-bg"
         (click)="viewingProduct.set(null)"><app-icon name="x-mark" svgClass="w-3.5 h-3.5" /></button>
     </div>
     <div
@@ -483,12 +483,12 @@
         ?? '—' }}</span>
     </div>
     <div class="flex flex-col gap-2.5">
-      <div class="flex items-center gap-1.5 text-xs md:text-[13px] font-bold text-sx-text-2">
+      <div class="flex items-center gap-1.5 text-xs md:text-[13px] font-semibold text-sx-text-2">
         <app-icon name="bolt" svgClass="w-3 h-3" style="color:#FACC15" /> Energía (€/kWh)
       </div>
       <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(72px,1fr))]">
         @for (ep of viewingProduct().energyPeriods; track ep.period) {
-        <div class="flex flex-col items-center gap-0.75"><span class="text-[10px] font-bold text-sx-text-3 uppercase">{{
+        <div class="flex flex-col items-center gap-0.75"><span class="text-[10px] font-semibold text-sx-text-3 uppercase">{{
             ep.period }}</span><span
             class="text-xs font-semibold tabular-nums text-sx-text bg-sx-surface border border-sx-border rounded-lg py-1.25 px-2 w-full text-center">{{
             ep.priceKwh ?? '—' }}</span></div>
@@ -496,12 +496,12 @@
       </div>
     </div>
     <div class="flex flex-col gap-2.5">
-      <div class="flex items-center gap-1.5 text-xs md:text-[13px] font-bold text-sx-text-2">
+      <div class="flex items-center gap-1.5 text-xs md:text-[13px] font-semibold text-sx-text-2">
         <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#60A5FA"></span> Potencia (€/kW·día)
       </div>
       <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(72px,1fr))]">
         @for (pp of viewingProduct().powerPeriods; track pp.period) {
-        <div class="flex flex-col items-center gap-0.75"><span class="text-[10px] font-bold text-sx-text-3 uppercase">{{
+        <div class="flex flex-col items-center gap-0.75"><span class="text-[10px] font-semibold text-sx-text-3 uppercase">{{
             pp.period }}</span><span [class]="pgValClasses(pp.priceKwDay === null)">{{ pp.priceKwDay ?? 'BOE' }}</span>
         </div>
         }

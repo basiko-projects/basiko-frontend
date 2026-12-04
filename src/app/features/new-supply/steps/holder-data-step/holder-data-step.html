@@ -2,39 +2,39 @@
 
   @if (!holderData.isCompanyHolder) {
   <!-- ─── Particular: un solo paso ─── -->
-  <div class="flex items-center justify-between gap-3 py-3 px-4 bg-[#F8FAFC] border-[1.5px] border-black/10 rounded-lg">
+  <div class="flex items-center justify-between gap-3 py-3 px-4 bg-sx-surface-2 border border-sx-border rounded-lg">
     <div>
-      <p class="text-[0.86rem] font-bold text-[#0F172A] m-0">¿El titular es una empresa?</p>
-      <p class="text-[0.76rem] text-[#64748B] m-0 mt-0.5">Activa esta opción si el contrato se da de alta a nombre de una empresa</p>
+      <p class="text-[0.86rem] font-semibold text-sx-text m-0">¿El titular es una empresa?</p>
+      <p class="text-[0.76rem] text-sx-text-2 m-0 mt-0.5">Activa esta opción si el contrato se da de alta a nombre de una empresa</p>
     </div>
     <button type="button" role="switch" [attr.aria-checked]="holderData.isCompanyHolder" (click)="toggleCompanyHolder()"
-      [class]="'relative w-11 h-6 rounded-full transition-colors shrink-0 border-none cursor-pointer ' + (holderData.isCompanyHolder ? 'bg-[#227CFF]' : 'bg-[#CBD5E1]')">
+      [class]="'relative w-11 h-6 rounded-full transition-colors shrink-0 border-none cursor-pointer ' + (holderData.isCompanyHolder ? 'bg-sx-primary' : 'bg-[#CBD5E1]')">
       <span [class]="'absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ' + (holderData.isCompanyHolder ? 'left-[1.375rem]' : 'left-0.5')"></span>
     </button>
   </div>
 
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Nombre del titular *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Nombre del titular *</label>
     <input id="holder-name" type="text" [class]="formInputClasses(!!fullNameError)" [(ngModel)]="holderData.fullName" name="fullName"
       placeholder="Javier Vayá Sifre" autocomplete="nope" />
-    @if (fullNameError) { <span class="text-[0.76rem] text-[#DC2626]">{{ fullNameError }}</span> }
+    @if (fullNameError) { <span class="text-[0.76rem] text-sx-red">{{ fullNameError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">DNI del titular *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">DNI del titular *</label>
     <input id="holder-dni" type="text" [class]="formInputClasses(!!dniError)" [(ngModel)]="holderData.nationalId" name="nationalId"
       placeholder="12345678A" maxlength="9" autocomplete="nope" />
-    @if (dniError) { <span class="text-[0.76rem] text-[#DC2626]">{{ dniError }}</span> }
+    @if (dniError) { <span class="text-[0.76rem] text-sx-red">{{ dniError }}</span> }
   </div>
   @if (isHolderChange) {
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">DNI del titular anterior *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">DNI del titular anterior *</label>
     <input id="holder-previous-dni" type="text" [class]="formInputClasses(!!previousHolderDniError)" [(ngModel)]="holderData.previousHolderDni" name="previousHolderDni"
       placeholder="12345678A" maxlength="9" autocomplete="nope" />
-    @if (previousHolderDniError) { <span class="text-[0.76rem] text-[#DC2626]">{{ previousHolderDniError }}</span> }
+    @if (previousHolderDniError) { <span class="text-[0.76rem] text-sx-red">{{ previousHolderDniError }}</span> }
   </div>
   }
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Teléfono de contacto *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Teléfono de contacto *</label>
     <div class="grid grid-cols-[92px_1fr] gap-2.5 max-[480px]:grid-cols-1">
       <select [class]="formInputClasses(!!phoneError) + ' cursor-pointer'" [(ngModel)]="holderData.phoneCountry" name="phoneCountry">
         @for (c of countryOptions; track c.dial) {
@@ -44,16 +44,16 @@
       <input id="holder-phone" type="tel" [class]="formInputClasses(!!phoneError)" [ngModel]="holderData.phoneNumber" (ngModelChange)="onPhoneNumberInput($event)"
         name="phoneNumber" placeholder="600 000 000" [attr.maxlength]="holderData.phoneCountry === '+34' ? 9 : 15" autocomplete="nope" />
     </div>
-    @if (phoneError) { <span class="text-[0.76rem] text-[#DC2626]">{{ phoneError }}</span> }
+    @if (phoneError) { <span class="text-[0.76rem] text-sx-red">{{ phoneError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Correo electrónico *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Correo electrónico *</label>
     <input id="holder-email" type="email" [class]="formInputClasses(!!emailError)" [(ngModel)]="holderData.email" name="email"
       placeholder="titular@ejemplo.es" autocomplete="nope" />
-    @if (emailError) { <span class="text-[0.76rem] text-[#DC2626]">{{ emailError }}</span> }
+    @if (emailError) { <span class="text-[0.76rem] text-sx-red">{{ emailError }}</span> }
   </div>
   <button type="submit" [disabled]="validatingPhone()"
-    class="w-full py-3.5 px-4 mt-2 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors hover:bg-[#1A6FE8] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+    class="sx-btn w-full mt-2">
     @if (validatingPhone()) {
     <app-basiko-loader [size]="18" [onColor]="true" /> Validando teléfono...
     } @else {
@@ -65,36 +65,36 @@
   <!-- ─── Empresa, paso 1: identificación ─── -->
   <div class="flex flex-col gap-1.5 mb-1">
     <div class="flex items-center gap-1.5">
-      <button type="button" class="h-1 flex-1 rounded-full bg-[#227CFF] border-none cursor-pointer p-0" (click)="goToCompanyStep(1)" aria-label="Ir al paso 1"></button>
-      <button type="button" class="h-1 flex-1 rounded-full bg-[#E2E8F0] border-none cursor-pointer p-0" (click)="goToCompanyStep(2)" aria-label="Ir al paso 2"></button>
+      <button type="button" class="h-1 flex-1 rounded-full bg-sx-primary border-none cursor-pointer p-0" (click)="goToCompanyStep(1)" aria-label="Ir al paso 1"></button>
+      <button type="button" class="h-1 flex-1 rounded-full bg-sx-border border-none cursor-pointer p-0" (click)="goToCompanyStep(2)" aria-label="Ir al paso 2"></button>
     </div>
-    <span class="text-[0.72rem] font-semibold text-[#227CFF]">Paso 1 de 2 · Identificación</span>
+    <span class="text-[0.72rem] font-semibold text-sx-primary">Paso 1 de 2 · Identificación</span>
   </div>
 
-  <div class="flex items-center justify-between gap-3 py-3 px-4 bg-[#F8FAFC] border-[1.5px] border-black/10 rounded-lg">
+  <div class="flex items-center justify-between gap-3 py-3 px-4 bg-sx-surface-2 border border-sx-border rounded-lg">
     <div>
-      <p class="text-[0.86rem] font-bold text-[#0F172A] m-0">¿El titular es una empresa?</p>
-      <p class="text-[0.76rem] text-[#64748B] m-0 mt-0.5">Activa esta opción si el contrato se da de alta a nombre de una empresa</p>
+      <p class="text-[0.86rem] font-semibold text-sx-text m-0">¿El titular es una empresa?</p>
+      <p class="text-[0.76rem] text-sx-text-2 m-0 mt-0.5">Activa esta opción si el contrato se da de alta a nombre de una empresa</p>
     </div>
     <button type="button" role="switch" [attr.aria-checked]="holderData.isCompanyHolder" (click)="toggleCompanyHolder()"
-      [class]="'relative w-11 h-6 rounded-full transition-colors shrink-0 border-none cursor-pointer ' + (holderData.isCompanyHolder ? 'bg-[#227CFF]' : 'bg-[#CBD5E1]')">
+      [class]="'relative w-11 h-6 rounded-full transition-colors shrink-0 border-none cursor-pointer ' + (holderData.isCompanyHolder ? 'bg-sx-primary' : 'bg-[#CBD5E1]')">
       <span [class]="'absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ' + (holderData.isCompanyHolder ? 'left-[1.375rem]' : 'left-0.5')"></span>
     </button>
   </div>
 
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Razón social *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Razón social *</label>
     <input id="holder-name" type="text" [class]="formInputClasses(!!fullNameError)" [(ngModel)]="holderData.fullName" name="fullName"
       placeholder="Suminex Energía S.L." autocomplete="nope" />
-    @if (fullNameError) { <span class="text-[0.76rem] text-[#DC2626]">{{ fullNameError }}</span> }
+    @if (fullNameError) { <span class="text-[0.76rem] text-sx-red">{{ fullNameError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">CIF *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">CIF *</label>
     <input id="holder-dni" type="text" [class]="formInputClasses(!!dniError)" [(ngModel)]="holderData.nationalId" name="nationalId"
       placeholder="B12345678" maxlength="9" autocomplete="nope" />
-    @if (dniError) { <span class="text-[0.76rem] text-[#DC2626]">{{ dniError }}</span> }
+    @if (dniError) { <span class="text-[0.76rem] text-sx-red">{{ dniError }}</span> }
   </div>
-  <button type="submit" class="w-full py-3.5 px-4 mt-2 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors hover:bg-[#1A6FE8]">
+  <button type="submit" class="sx-btn w-full mt-2">
     Siguiente
   </button>
 
@@ -102,37 +102,37 @@
   <!-- ─── Empresa, paso 2: datos de contacto ─── -->
   <div class="flex flex-col gap-1.5 mb-1">
     <div class="flex items-center gap-1.5">
-      <button type="button" class="h-1 flex-1 rounded-full bg-[#227CFF] border-none cursor-pointer p-0" (click)="goToCompanyStep(1)" aria-label="Ir al paso 1"></button>
-      <button type="button" class="h-1 flex-1 rounded-full bg-[#227CFF] border-none cursor-pointer p-0" (click)="goToCompanyStep(2)" aria-label="Ir al paso 2"></button>
+      <button type="button" class="h-1 flex-1 rounded-full bg-sx-primary border-none cursor-pointer p-0" (click)="goToCompanyStep(1)" aria-label="Ir al paso 1"></button>
+      <button type="button" class="h-1 flex-1 rounded-full bg-sx-primary border-none cursor-pointer p-0" (click)="goToCompanyStep(2)" aria-label="Ir al paso 2"></button>
     </div>
-    <span class="text-[0.72rem] font-semibold text-[#227CFF]">Paso 2 de 2 · Contacto</span>
+    <span class="text-[0.72rem] font-semibold text-sx-primary">Paso 2 de 2 · Contacto</span>
   </div>
 
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Nombre comercial</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Nombre comercial</label>
     <input id="holder-trade-name" type="text" [class]="formInputClasses(false)" [(ngModel)]="holderData.tradeName" name="tradeName"
       placeholder="Opcional, si es distinto de la razón social" autocomplete="nope" />
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Nombre de contacto *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Nombre de contacto *</label>
     <input id="holder-contact-name" type="text" [class]="formInputClasses(!!contactNameError)" [(ngModel)]="holderData.contactName" name="contactName"
       placeholder="Persona de contacto en la empresa" autocomplete="nope" />
-    @if (contactNameError) { <span class="text-[0.76rem] text-[#DC2626]">{{ contactNameError }}</span> }
+    @if (contactNameError) { <span class="text-[0.76rem] text-sx-red">{{ contactNameError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">DNI del contacto *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">DNI del contacto *</label>
     <input id="holder-contact-dni" type="text" [class]="formInputClasses(!!contactDniError)" [(ngModel)]="holderData.contactDni" name="contactDni"
       placeholder="12345678A" maxlength="9" autocomplete="nope" />
-    @if (contactDniError) { <span class="text-[0.76rem] text-[#DC2626]">{{ contactDniError }}</span> }
+    @if (contactDniError) { <span class="text-[0.76rem] text-sx-red">{{ contactDniError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">CNAE *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">CNAE *</label>
     <input id="holder-cnae" type="text" [class]="formInputClasses(!!cnaeError)" [(ngModel)]="holderData.cnae" name="cnae"
       placeholder="4321" autocomplete="nope" />
-    @if (cnaeError) { <span class="text-[0.76rem] text-[#DC2626]">{{ cnaeError }}</span> }
+    @if (cnaeError) { <span class="text-[0.76rem] text-sx-red">{{ cnaeError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Teléfono de contacto *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Teléfono de contacto *</label>
     <div class="grid grid-cols-[92px_1fr] gap-2.5 max-[480px]:grid-cols-1">
       <select [class]="formInputClasses(!!phoneError) + ' cursor-pointer'" [(ngModel)]="holderData.phoneCountry" name="phoneCountry">
         @for (c of countryOptions; track c.dial) {
@@ -142,21 +142,21 @@
       <input id="holder-phone" type="tel" [class]="formInputClasses(!!phoneError)" [ngModel]="holderData.phoneNumber" (ngModelChange)="onPhoneNumberInput($event)"
         name="phoneNumber" placeholder="600 000 000" [attr.maxlength]="holderData.phoneCountry === '+34' ? 9 : 15" autocomplete="nope" />
     </div>
-    @if (phoneError) { <span class="text-[0.76rem] text-[#DC2626]">{{ phoneError }}</span> }
+    @if (phoneError) { <span class="text-[0.76rem] text-sx-red">{{ phoneError }}</span> }
   </div>
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Correo electrónico *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Correo electrónico *</label>
     <input id="holder-email" type="email" [class]="formInputClasses(!!emailError)" [(ngModel)]="holderData.email" name="email"
       placeholder="titular@ejemplo.es" autocomplete="nope" />
-    @if (emailError) { <span class="text-[0.76rem] text-[#DC2626]">{{ emailError }}</span> }
+    @if (emailError) { <span class="text-[0.76rem] text-sx-red">{{ emailError }}</span> }
   </div>
   <div class="flex gap-3 mt-2">
     <button type="button" (click)="backToCompanyStep1()"
-      class="py-3.5 px-4 bg-transparent border-[1.5px] border-black/12 rounded-lg text-[0.95rem] font-semibold text-[#475569] cursor-pointer transition-all hover:border-[#227CFF] hover:text-[#227CFF]">
+      class="py-3.5 px-4 bg-transparent border border-sx-border rounded-xl text-[0.95rem] font-semibold text-sx-text-2 cursor-pointer transition-all hover:border-sx-primary hover:text-sx-primary">
       Volver
     </button>
     <button type="submit" [disabled]="validatingPhone()"
-      class="flex-1 py-3.5 px-4 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors hover:bg-[#1A6FE8] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+      class="sx-btn flex-1">
       @if (validatingPhone()) {
       <app-basiko-loader [size]="18" [onColor]="true" /> Validando teléfono...
       } @else {

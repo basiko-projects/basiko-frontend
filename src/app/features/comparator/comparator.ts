@@ -192,7 +192,7 @@ export class ComparatorComponent implements OnDestroy {
   }
 
   savingsClasses(negative: boolean): string {
-    const base = 'flex items-center gap-2 py-3 px-4 rounded-lg mb-5 text-[0.9rem] font-bold';
-    return negative ? `${base} bg-[#EF4444]/8 text-[#DC2626]` : `${base} bg-[#22C55E]/10 text-[#16A34A]`;
+    const base = 'flex items-center gap-2 py-3 px-4 rounded-lg mb-5 text-[0.9rem] font-semibold';
+    return negative ? `${base} bg-sx-red/8 text-sx-red` : `${base} bg-sx-green/10 text-sx-green`;
   }
 }

@@ -7,16 +7,16 @@
         <input #idFrontInput type="file" accept="image/*,.pdf" hidden (change)="onFileSelect($event, 'idFront')" />
         @if (documents.idFront) {
         <app-icon name="check-circle" [svgClass]="uploadIconClasses(true)" />
-        <p class="text-sm font-semibold text-[#16A34A] m-0 mb-0.5 break-all">{{ documents.idFront.name }}</p>
-        <p class="text-[0.78rem] text-[#94A3B8] m-0">Haz clic para cambiar</p>
+        <p class="text-sm font-semibold text-sx-green m-0 mb-0.5 break-all">{{ documents.idFront.name }}</p>
+        <p class="text-[0.78rem] text-sx-text-3 m-0">Haz clic para cambiar</p>
         } @else {
         <app-icon name="identification" [svgClass]="uploadIconClasses(false)" />
-        <p class="text-[0.9rem] font-bold text-[#0F172A] m-0 mb-1">DNI Anverso *</p>
-        <p class="text-[0.78rem] text-[#94A3B8] m-0">Arrastra el archivo aquí o haz clic para seleccionar</p>
+        <p class="text-[0.9rem] font-semibold text-sx-text m-0 mb-1">DNI Anverso *</p>
+        <p class="text-[0.78rem] text-sx-text-3 m-0">Arrastra el archivo aquí o haz clic para seleccionar</p>
         <span class="inline-block mt-2 text-[0.72rem] text-[#CBD5E1]">JPG, PNG o PDF · Máx. 10MB</span>
         }
       </div>
-      @if (documentsSubmitted && !documents.idFront) { <span class="text-[0.76rem] text-[#DC2626]">Este documento es obligatorio</span> }
+      @if (documentsSubmitted && !documents.idFront) { <span class="text-[0.76rem] text-sx-red">Este documento es obligatorio</span> }
     </div>
 
     <div class="flex flex-col gap-1.5">
@@ -25,18 +25,18 @@
         <input #idBackInput type="file" accept="image/*,.pdf" hidden (change)="onFileSelect($event, 'idBack')" />
         @if (documents.idBack) {
         <app-icon name="check-circle" [svgClass]="uploadIconClasses(true)" />
-        <p class="text-sm font-semibold text-[#16A34A] m-0 mb-0.5 break-all">{{ documents.idBack.name }}</p>
-        <p class="text-[0.78rem] text-[#94A3B8] m-0">Haz clic para cambiar</p>
+        <p class="text-sm font-semibold text-sx-green m-0 mb-0.5 break-all">{{ documents.idBack.name }}</p>
+        <p class="text-[0.78rem] text-sx-text-3 m-0">Haz clic para cambiar</p>
         } @else {
         <app-icon name="identification" [svgClass]="uploadIconClasses(false)" />
-        <p class="text-[0.9rem] font-bold text-[#0F172A] m-0 mb-1">DNI Reverso *</p>
-        <p class="text-[0.78rem] text-[#94A3B8] m-0">Arrastra el archivo aquí o haz clic para seleccionar</p>
+        <p class="text-[0.9rem] font-semibold text-sx-text m-0 mb-1">DNI Reverso *</p>
+        <p class="text-[0.78rem] text-sx-text-3 m-0">Arrastra el archivo aquí o haz clic para seleccionar</p>
         <span class="inline-block mt-2 text-[0.72rem] text-[#CBD5E1]">JPG, PNG o PDF · Máx. 10MB</span>
         }
       </div>
-      @if (documentsSubmitted && !documents.idBack) { <span class="text-[0.76rem] text-[#DC2626]">Este documento es obligatorio</span> }
+      @if (documentsSubmitted && !documents.idBack) { <span class="text-[0.76rem] text-sx-red">Este documento es obligatorio</span> }
     </div>
   </div>
 
-  <button class="w-full py-3.5 px-4 mt-2 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors hover:bg-[#1A6FE8]" (click)="submitDocuments()">Siguiente</button>
+  <button class="sx-btn w-full mt-2" (click)="submitDocuments()">Siguiente</button>
 </div>

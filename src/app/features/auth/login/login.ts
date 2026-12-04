@@ -3,12 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { BasikoLoader } from '../../../shared/components/basiko-loader/basiko-loader';
-import { Icon } from '../../../shared/components/icon/icon';
+import { Icon, IconName } from '../../../shared/components/icon/icon';
 
-interface Review {
-  quote: string;
-  name:  string;
-  role:  string;
+interface Feature {
+  icon:  IconName;
+  title: string;
+  text:  string;
+  stat:  string;
 }
 
 const REVIEW_INTERVAL_MS = 5000;
@@ -32,11 +33,11 @@ export class LoginComponent implements OnDestroy {
   showPwd = signal(false);
   readonly currentYear = new Date().getFullYear();
 
-  /** Placeholders de estructura — reemplazar por reseñas reales de clientes de Basiko cuando existan */
-  reviews: Review[] = [
-    { quote: 'Aquí va la reseña de un cliente sobre cómo Basiko simplificó la gestión de sus suministros.', name: 'Nombre del cliente', role: 'Cargo · Empresa' },
-    { quote: 'Aquí va otra reseña destacando el tiempo que ahorró gracias a Basiko.', name: 'Nombre del cliente', role: 'Cargo · Empresa' },
-    { quote: 'Aquí va una tercera reseña sobre lo fácil que es gestionar la facturación con Basiko.', name: 'Nombre del cliente', role: 'Cargo · Empresa' },
+  /** Lo que se puede hacer en el portal — rota en el panel de presentación (antes eran reseñas de ejemplo) */
+  reviews: Feature[] = [
+    { icon: 'sparkles',  title: 'Alta con IA en minutos',      text: 'Sube la factura y Basiko rellena casi todos los datos del contrato por ti.', stat: 'Lectura automática de factura' },
+    { icon: 'arrow-path', title: 'Compara tarifas al momento', text: 'Encuentra la mejor oferta de luz y gas para cada cliente con un clic.',     stat: 'Ofertas ordenadas por ahorro' },
+    { icon: 'banknotes', title: 'Facturación sin papeleo',     text: 'Comisiones y facturas de colaboradores calculadas automáticamente.',      stat: 'Todo en un mismo panel' },
   ];
   currentReview = signal(0);
   private reviewTimer = setInterval(() => this.nextReview(), REVIEW_INTERVAL_MS);
@@ -56,8 +57,10 @@ export class LoginComponent implements OnDestroy {
   }
 
   inputClasses(invalid: boolean): string {
-    const base = 'login-input w-full h-[46px] px-3.5 bg-white border rounded-lg text-[14.5px] text-sx-text outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-sx-text-3 focus:shadow-[0_0_0_3px_rgba(34,124,255,0.15)]';
-    return invalid ? `${base} border-sx-red` : `${base} border-sx-border-2 focus:border-sx-primary`;
+    const base = 'login-input w-full h-12 px-4 bg-white border rounded-xl text-[15px] text-sx-text outline-none transition-[border-color,box-shadow] duration-400 ease-(--ease-out) placeholder:text-sx-text-3';
+    return invalid
+      ? `${base} border-sx-red focus:shadow-[0_0_0_4px_var(--sx-red-bg)]`
+      : `${base} border-sx-border-2 hover:border-[rgba(10,20,40,0.24)] focus:border-sx-primary-line focus:shadow-[0_0_0_4px_var(--sx-primary-bg)]`;
   }
 
   login() {

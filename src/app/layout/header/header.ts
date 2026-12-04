@@ -70,6 +70,16 @@ export class HeaderComponent {
     return this.currentPageEntry()?.icon ?? 'home';
   }
 
+  /** Saludo según la hora, como el panel de la web ("Buenos días, Lucía") */
+  greeting(): string {
+    // En el panel la página ya saluda ("Hola, …"); aquí basta con la marca
+    if (this.router.url.startsWith('/dashboard')) return 'Portal Basiko';
+    const h = new Date().getHours();
+    const saludo = h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
+    const name = this.auth.currentUser()?.name?.split(' ')[0];
+    return name ? `${saludo}, ${name}` : saludo;
+  }
+
   getInitial(): string {
     const user = this.auth.currentUser();
     if (user?.name)  return user.name.charAt(0).toUpperCase();
@@ -78,17 +88,17 @@ export class HeaderComponent {
   }
 
   notifItemClasses(unread: boolean): string {
-    const base = 'flex items-start gap-3 py-3 px-4 border-b border-black/5 last:border-b-0 transition-colors relative cursor-pointer';
-    return unread ? `${base} bg-[#F0F6FF] hover:bg-[#E8F0FE]` : `${base} hover:bg-[#F8FAFC]`;
+    const base = 'flex items-start gap-3 py-3 px-4 border-b border-sx-border last:border-b-0 transition-colors relative cursor-pointer';
+    return unread ? `${base} bg-sx-primary-bg/60 hover:bg-sx-primary-bg` : `${base} hover:bg-(--sx-raised)`;
   }
 
   notifIconWrapClasses(type: string): string {
-    const base = 'w-8.5 h-8.5 rounded-lg shrink-0 flex items-center justify-center';
+    const base = 'w-8.5 h-8.5 rounded-[10px] shrink-0 flex items-center justify-center';
     const variants: Record<string, string> = {
-      info:    'bg-[#EAF2FF] text-[#227CFF]',
-      success: 'bg-[#16A34A]/10 text-[#16A34A]',
-      warning: 'bg-[#D97706]/10 text-[#D97706]',
-      danger:  'bg-[#DC2626]/[0.09] text-[#DC2626]',
+      info:    'bg-sx-primary-bg text-sx-primary',
+      success: 'bg-sx-green/10 text-sx-green',
+      warning: 'bg-sx-amber/10 text-sx-amber',
+      danger:  'bg-sx-red/[0.09] text-sx-red',
     };
     return `${base} ${variants[type] ?? variants['info']}`;
   }

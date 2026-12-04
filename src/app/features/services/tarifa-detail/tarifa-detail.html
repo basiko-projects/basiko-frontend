@@ -16,13 +16,13 @@
   <!-- Header -->
   <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
     <div class="flex items-center gap-3">
-      <span class="inline-flex items-center gap-1.5 py-1.25 px-3 rounded-lg text-xs font-bold font-mono"
+      <span class="inline-flex items-center gap-1.5 py-1.25 px-3 rounded-lg text-xs font-semibold font-mono"
         [style.background]="typeBg" [style.color]="typeColor" [style.border]="'1px solid ' + typeBorder">
         <app-icon [name]="typeIcon" svgClass="w-2.75 h-2.75" />
         {{ d.tariffCode || d.serviceType }}
       </span>
       <div>
-        <h1 class="text-lg font-bold text-sx-text m-0">{{ d.name }}</h1>
+        <h1 class="text-lg font-semibold text-sx-text m-0">{{ d.name }}</h1>
       </div>
     </div>
     <div class="flex items-center gap-2">
@@ -70,22 +70,22 @@
           <thead>
             <tr class="bg-sx-surface-2">
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Nombre</th>
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Tipo</th>
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Vigencia</th>
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Comisión</th>
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Proveedor</th>
               <th
-                class="py-2.25 px-5 text-right text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-right text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Acciones</th>
             </tr>
           </thead>
@@ -113,7 +113,7 @@
                   <span class="text-sx-text-3">—</span>
                   }
                   @if (missingExternalTariff(p)) {
-                  <span class="inline-flex items-center gap-1 px-1.75 py-0.5 rounded-lg text-[10px] font-bold bg-[#FEF3C7] text-[#B45309]"
+                  <span class="inline-flex items-center gap-1 px-1.75 py-0.5 rounded-lg text-[10px] font-semibold bg-sx-amber-bg text-[#B45309]"
                     title="Este producto no tiene tarifa de Gana asignada — los suministros con este producto no se podrán enviar">
                     <app-icon name="exclamation-triangle" svgClass="w-2.75 h-2.75" /> Falta tarifa
                   </span>
@@ -157,13 +157,13 @@
           <thead>
             <tr class="bg-sx-surface-2">
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Válido desde</th>
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Válido hasta</th>
               @for (p of periodCols; track p) { <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 {{ p }}</th> }
             </tr>
           </thead>
@@ -208,19 +208,19 @@
           <thead>
             <tr class="bg-sx-surface-2">
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Nombre</th>
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Margen</th>
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Vigencia</th>
               <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 Activo</th>
               @for (p of periodCols; track p) { <th
-                class="py-2.25 px-5 text-left text-[0.68rem] font-bold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
+                class="py-2.25 px-5 text-left text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3 border-b border-sx-border">
                 {{ p }}</th> }
             </tr>
           </thead>

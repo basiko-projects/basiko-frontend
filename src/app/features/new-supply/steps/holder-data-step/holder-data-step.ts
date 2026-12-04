@@ -144,10 +144,10 @@ export class HolderDataStep implements OnInit {
   }
 
   formInputClasses(invalid: boolean): string {
-    const base = 'w-full py-3.5 px-4 bg-white border-2 rounded-lg text-[0.9rem] text-[#0F172A] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#94A3B8]';
+    const base = 'w-full h-12 px-4 bg-white border rounded-xl text-[0.94rem] text-sx-text outline-none transition-[border-color,box-shadow] duration-400 ease-(--ease-out) placeholder:text-sx-text-3';
     return invalid
-      ? `${base} border-[#EF4444]`
-      : `${base} border-black/12 focus:border-[#227CFF] focus:shadow-[0_0_0_3px_rgba(34,124,255,0.10)]`;
+      ? `${base} border-sx-red focus:shadow-[0_0_0_4px_var(--sx-red-bg)]`
+      : `${base} border-sx-border-2 hover:border-[rgba(10,20,40,0.24)] focus:border-sx-primary-line focus:shadow-[0_0_0_4px_var(--sx-primary-bg)]`;
   }
 
   toggleCompanyHolder() {

@@ -1,17 +1,25 @@
-<div class="supply-grid gap-5">
-  @for (option of options; track option.id) {
-  <button [class]="supplyCardClasses(option.available)" [disabled]="!option.available"
+<div class="supply-grid gap-4 sx-stagger">
+  @for (option of options; track $index) {
+  <button type="button" [class]="supplyCardClasses(option.available)" [disabled]="!option.available"
     (click)="option.available ? select.emit(option.id) : null">
-    <div class="mb-5">
+    <div class="flex items-start justify-between w-full mb-8">
       <div [class]="iconCircleClasses(option.available)">
         <app-icon [name]="option.icon" [svgClass]="iconCircleIconClasses(option.available)" />
       </div>
-      <div [class]="dividerClasses(option.available)"></div>
+      @if (!option.available && option.label !== 'Próximamente') {
+      <span class="inline-flex items-center h-5.5 px-2.5 rounded-full text-[0.7rem] font-medium text-sx-text-2 shadow-[inset_0_0_0_1px_var(--sx-border-2)]">Próximamente</span>
+      }
     </div>
     <p [class]="supplyLabelClasses(option.available)">
-      {{ option.available ? option.label : 'Próximamente' }}
+      {{ option.label }}
     </p>
-    <p class="text-[0.78rem] text-[#94A3B8] m-0 leading-[1.4]">{{ option.description }}</p>
+    <p class="text-[0.84rem] text-sx-text-2 m-0 leading-normal">{{ option.description }}</p>
+    @if (option.available) {
+    <span class="mt-5 inline-flex items-center gap-1.5 text-[0.84rem] font-medium text-sx-text">
+      Empezar
+      <app-icon name="arrow-right" svgClass="w-3.5 h-3.5 text-sx-primary-text transition-transform duration-400 ease-(--ease-out) group-hover:translate-x-1" />
+    </span>
+    }
   </button>
   }
 </div>

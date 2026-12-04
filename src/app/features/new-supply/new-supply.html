@@ -2,278 +2,248 @@
 
   @if (status() === 'idle' && !registering()) {
 
-  <!-- ─── STEP 1: Supply type ─── -->
-  @if (step() === 1) {
-  <div class="mb-8">
-    <h1 class="text-[1.75rem] font-bold text-[#0F172A] mb-1.5 tracking-tight leading-[1.2]">¿Que tipo de suministro quieres dar de alta?</h1>
-    <p class="text-sm text-[#64748B] m-0">Elige el tipo de suministro que quieres dar de alta</p>
+  <!-- ─── STEP 1: tipo de suministro ─── -->
+  <div class="relative mb-10 max-w-180">
+    <span class="sx-eyebrow">Nuevo suministro</span>
+    <h1 class="mt-3 text-[clamp(1.9rem,3.2vw,2.6rem)] font-semibold text-sx-text m-0 tracking-[-0.045em] leading-[1.05]">¿Qué suministro quieres dar de alta?</h1>
+    <p class="mt-3 text-[1.0625rem] text-sx-text-2 m-0 leading-normal">Elige el tipo y te guiamos paso a paso. Con la factura, nuestra IA rellena casi todo por ti.</p>
   </div>
 
   <app-supply-type-step [options]="supplyOptions" (select)="selectSupply($event)" />
-  }
 
-  <!-- ─── STEPS 2-5: no tienen contenido de página — todo se pide en modales, ver abajo ─── -->
+  <!-- ─── Asistente de alta: un solo panel; cambia el contenido de cada paso con transición ─── -->
+  @if (wizardView(); as view) {
+  <div class="sx-overlay" (click)="wizardClosable() && closeWizard()">
+    <div class="sx-modal w-[94vw]" [style.max-width]="wizardWidth()" role="dialog" aria-modal="true" aria-labelledby="wizard-title"
+      (click)="$event.stopPropagation()">
 
-  <!-- ─── Mode modal — se abre apenas se elige el tipo de suministro, decide si se abre el modal de factura o se va directo al formulario manual ─── -->
-  @if (showModeModal()) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4" (click)="closeModeModal()">
-    <div class="bg-white rounded-lg p-8 w-[min(94vw,800px)] flex flex-col" (click)="$event.stopPropagation()">
-      <div class="flex items-start justify-between mb-6">
-        <div>
-          <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-1">¿Cómo quieres dar el alta?</h2>
-          <p class="text-sm text-[#64748B] m-0">Elige cómo vas a completar los datos del suministro</p>
-        </div>
-        <button class="w-8 h-8 rounded-lg border border-black/10 bg-transparent text-[#94A3B8] flex items-center justify-center cursor-pointer transition-all shrink-0 hover:bg-red-50 hover:text-red-500 hover:border-red-500"
-          (click)="closeModeModal()">
-          <app-icon name="x-mark" svgClass="w-4 h-4" />
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-5 max-[560px]:grid-cols-1 mb-6">
-        <button type="button"
-          [class]="modeCardClasses(pendingAltaMode() === 'automatica')"
-          (click)="pendingAltaMode.set('automatica')">
-          <p class="text-[1.2rem] font-bold text-[#0F172A] m-0 leading-[1.25]">Carga de contrato<br><span class="text-[#227CFF]">automatizada</span></p>
-          <p class="text-[0.8rem] text-[#64748B] m-0 mt-2 mb-4 leading-[1.5]">Tarda menos en cargar los contratos, sube la documentación y nuestra IA escribirá la mayoría de datos por ti.</p>
-          <div class="w-full">
-            <img src="/image_auto.webp" alt="Carga automatizada" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
+      <!-- Cabecera fija: tipo de suministro, etapa y progreso -->
+      <div class="shrink-0 px-7 pt-6 pb-5 border-b border-sx-border">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="inline-flex items-center gap-1.5 h-6.5 pl-1.5 pr-2.5 rounded-full bg-sx-primary-bg text-sx-primary-text text-[0.75rem] font-medium shadow-[inset_0_0_0_1px_var(--sx-primary-line)]">
+              <span class="w-4 h-4 rounded-full bg-sx-primary grid place-items-center">
+                <app-icon [name]="selectedSupply() === 'gas' ? 'fire' : 'bolt'" svgClass="w-2.5 h-2.5 text-white" />
+              </span>
+              {{ supplyLabel() }}
+            </span>
+            <span class="text-[0.78rem] text-sx-text-3 whitespace-nowrap">Paso {{ wizardStage() + 1 }} de {{ stages.length }}</span>
           </div>
-        </button>
-        <button type="button"
-          [class]="modeCardClasses(pendingAltaMode() === 'manual')"
-          (click)="pendingAltaMode.set('manual')">
-          <p class="text-[1.2rem] font-bold text-[#0F172A] m-0 leading-[1.25]">Carga de contrato<br><span class="text-[#227CFF]">manual</span></p>
-          <p class="text-[0.8rem] text-[#64748B] m-0 mt-2 mb-4 leading-[1.5]">Obtén el control de todos los datos que introduces, un poco más lento pero más seguro.</p>
-          <div class="w-full">
-            <img src="/image_manual.webp" alt="Carga manual" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
-          </div>
-        </button>
-      </div>
-
-      <button type="button" class="w-full py-3.5 px-4 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:bg-[#1A6FE8]"
-        [disabled]="!pendingAltaMode()" (click)="confirmAltaMode()">
-        Continuar
-      </button>
-    </div>
-  </div>
-  }
-
-  <!-- ─── Active-supply modal — bloqueante: primera pregunta del Step 2, decide si se pregunta titularidad o se va directo a "Datos del titular" (alta nueva, sin titular anterior) ─── -->
-  @if (step() === 2 && hasActiveSupply() === null) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4">
-    <div class="bg-white rounded-lg p-8 w-[min(94vw,800px)] flex flex-col">
-      <button class="inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[#64748B] text-[0.85rem] font-medium p-0 mb-5 self-start transition-colors hover:text-[#0F172A]" (click)="goBack()">
-        <app-icon name="arrow-left" svgClass="w-3 h-3" /> Volver
-      </button>
-      <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-6 text-center">¿Este punto ya tiene luz/gas contratado actualmente?</h2>
-
-      <div class="grid grid-cols-2 gap-5 max-[560px]:grid-cols-1 mb-6">
-        <button type="button"
-          [class]="modeCardClasses(pendingHasActiveSupply() === true)"
-          (click)="pendingHasActiveSupply.set(true)">
-          <p class="text-[1.2rem] font-bold text-[#0F172A] m-0 leading-[1.25]"><span class="text-[#227CFF]">Sí</span>, ya tiene suministro</p>
-          <p class="text-[0.8rem] text-[#64748B] m-0 mt-2 leading-[1.5]">El punto ya tiene contratado este servicio con otra compañía.</p>
-        </button>
-        <button type="button"
-          [class]="modeCardClasses(pendingHasActiveSupply() === false)"
-          (click)="pendingHasActiveSupply.set(false)">
-          <p class="text-[1.2rem] font-bold text-[#0F172A] m-0 leading-[1.25]"><span class="text-[#227CFF]">No</span>, es un alta nueva</p>
-          <p class="text-[0.8rem] text-[#64748B] m-0 mt-2 leading-[1.5]">El punto no tiene hoy este servicio con ninguna compañía.</p>
-        </button>
-      </div>
-
-      <button type="button" class="w-full py-3.5 px-4 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:bg-[#1A6FE8]"
-        [disabled]="pendingHasActiveSupply() === null" (click)="confirmHasActiveSupply()">
-        Continuar
-      </button>
-    </div>
-  </div>
-  }
-
-  <!-- ─── Ownership modal — bloqueante: se abre tras confirmar que el punto ya tiene suministro activo, encima de "Datos del nuevo titular" ─── -->
-  @if (step() === 2 && hasActiveSupply() === true && !ownershipType()) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4">
-    <div class="bg-white rounded-lg p-8 w-[min(94vw,800px)] flex flex-col">
-      <button class="inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[#64748B] text-[0.85rem] font-medium p-0 mb-5 self-start transition-colors hover:text-[#0F172A]" (click)="goBack()">
-        <app-icon name="arrow-left" svgClass="w-3 h-3" /> Volver
-      </button>
-      <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-6 text-center">¿Con o sin cambio de titularidad?</h2>
-
-      <div class="grid grid-cols-2 gap-5 max-[560px]:grid-cols-1 mb-6">
-        <button type="button"
-          [class]="modeCardClasses(pendingOwnership() === 'with-change')"
-          (click)="pendingOwnership.set('with-change')">
-          <p class="text-[1.2rem] font-bold text-[#0F172A] m-0 leading-[1.25]"><span class="text-[#227CFF]">Con</span> cambio de titularidad</p>
-          <p class="text-[0.8rem] text-[#64748B] m-0 mt-2 mb-4 leading-[1.5]">El nuevo titular es una persona distinta a la que figura en la factura actual.</p>
-          <div class="w-full">
-            <img src="/image_cct.webp" alt="Con cambio de titularidad" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
-          </div>
-        </button>
-        <button type="button"
-          [class]="modeCardClasses(pendingOwnership() === 'without-change')"
-          (click)="pendingOwnership.set('without-change')">
-          <p class="text-[1.2rem] font-bold text-[#0F172A] m-0 leading-[1.25]"><span class="text-[#227CFF]">Sin</span> cambio de titularidad</p>
-          <p class="text-[0.8rem] text-[#64748B] m-0 mt-2 mb-4 leading-[1.5]">El titular sigue siendo la misma persona que ya figura en la factura.</p>
-          <div class="w-full">
-            <img src="/image_sct.webp" alt="Sin cambio de titularidad" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
-          </div>
-        </button>
-      </div>
-
-      <button type="button" class="w-full py-3.5 px-4 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:bg-[#1A6FE8]"
-        [disabled]="!pendingOwnership()" (click)="confirmOwnership()">
-        Continuar
-      </button>
-    </div>
-  </div>
-  }
-
-  <!-- ─── Holder data modal — se abre apenas se elige la titularidad, encima del Step 2 ─── -->
-  @if (step() === 2 && ownershipType()) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4">
-    <div class="bg-white rounded-lg p-8 w-[min(94vw,640px)] max-h-[90vh] flex flex-col">
-      <button class="inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[#64748B] text-[0.85rem] font-medium p-0 mb-5 self-start shrink-0 transition-colors hover:text-[#0F172A]" (click)="goBack()">
-        <app-icon name="arrow-left" svgClass="w-3 h-3" /> Volver
-      </button>
-      <div class="mb-6 shrink-0">
-        <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-1">Datos del nuevo titular</h2>
-        <p class="text-sm text-[#64748B] m-0">
-          @if (hasActiveSupply() === false) { Completa los datos del titular del nuevo contrato }
-          @else if (ownershipType() === 'without-change') { Revisa los datos leídos de tu factura y corrígelos si es necesario }
-          @else { Completa los datos del nuevo titular }
-        </p>
-      </div>
-
-      <div class="overflow-y-auto px-1">
-        <app-holder-data-step [initialData]="holderPrefill()" [isHolderChange]="ownershipType() === 'with-change'" (submitted)="onHolderSubmit($event)" />
-      </div>
-    </div>
-  </div>
-  }
-
-  <!-- ─── Supply point modal — Step 3 ─── -->
-  @if (step() === 3) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4">
-    <div class="bg-white rounded-lg p-8 w-[min(94vw,640px)] max-h-[90vh] flex flex-col">
-      <button class="inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[#64748B] text-[0.85rem] font-medium p-0 mb-5 self-start shrink-0 transition-colors hover:text-[#0F172A]" (click)="goBack()">
-        <app-icon name="arrow-left" svgClass="w-3 h-3" /> Volver
-      </button>
-      <div class="mb-6 shrink-0">
-        <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-1">Datos del punto de suministro</h2>
-        <p class="text-sm text-[#64748B] m-0">Revisa los datos leídos de tu factura y corrígelos si es necesario</p>
-      </div>
-
-      <div class="overflow-y-auto px-1">
-        <app-supply-point-step [selectedSupply]="selectedSupply()" [initialData]="supplyPointPrefill()" (submitted)="onSupplyPointSubmit($event)" />
-      </div>
-    </div>
-  </div>
-  }
-
-  <!-- ─── Product modal — Step 4 ─── -->
-  @if (step() === 4) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4">
-    <div class="bg-white rounded-lg p-8 w-[min(94vw,640px)] max-h-[90vh] flex flex-col">
-      <button class="inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[#64748B] text-[0.85rem] font-medium p-0 mb-5 self-start shrink-0 transition-colors hover:text-[#0F172A]" (click)="goBack()">
-        <app-icon name="arrow-left" svgClass="w-3 h-3" /> Volver
-      </button>
-      <div class="mb-6 shrink-0">
-        <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-1">¿Qué producto contrató?</h2>
-        <p class="text-sm text-[#64748B] m-0">Solo se pueden dar de alta directa productos con comisión fija</p>
-      </div>
-
-      <div class="overflow-y-auto px-1">
-        <app-product-select-step [products]="eligibleProducts()" [loading]="loadingProducts()" [error]="productsError()"
-          (select)="onProductSelected($event)" />
-      </div>
-    </div>
-  </div>
-  }
-
-  <!-- ─── Documents modal — Step 5 ─── -->
-  @if (step() === 5) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4">
-    <div class="bg-white rounded-lg p-8 w-[min(94vw,640px)] max-h-[90vh] flex flex-col">
-      <button class="inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[#64748B] text-[0.85rem] font-medium p-0 mb-5 self-start shrink-0 transition-colors hover:text-[#0F172A]" (click)="goBack()">
-        <app-icon name="arrow-left" svgClass="w-3 h-3" /> Volver
-      </button>
-      <div class="mb-6 shrink-0">
-        <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-1">Documentación necesaria</h2>
-        <p class="text-sm text-[#64748B] m-0">Adjunta los documentos requeridos para completar el alta</p>
-      </div>
-
-      <div class="overflow-y-auto px-1">
-        <app-documents-step (submitted)="onDocumentsSubmit($event)" />
-      </div>
-    </div>
-  </div>
-  }
-
-  <!-- ─── Invoice modal — se abre apenas se elige el tipo de suministro ─── -->
-  @if (showInvoiceModal()) {
-  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4" (click)="closeInvoiceModal()">
-    <div class="bg-white rounded-lg p-6 w-[min(94vw,760px)] h-[min(90vh,720px)] flex flex-col" (click)="$event.stopPropagation()">
-      <div class="flex items-start justify-between mb-4 shrink-0">
-        <div>
-          <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-1">Sube la factura</h2>
-          <p class="text-sm text-[#64748B] m-0">La necesitamos para calcular la oferta</p>
-        </div>
-        <button class="w-8 h-8 rounded-lg border border-black/10 bg-transparent text-[#94A3B8] flex items-center justify-center cursor-pointer transition-all shrink-0 enabled:hover:bg-red-50 enabled:hover:text-red-500 enabled:hover:border-red-500 disabled:opacity-40 disabled:cursor-not-allowed"
-          [disabled]="comparisonLoading()" (click)="closeInvoiceModal()">
-          <app-icon name="x-mark" svgClass="w-4 h-4" />
-        </button>
-      </div>
-
-      @if (invoiceFile(); as file) {
-      <div class="flex-1 min-h-0 flex flex-col border-[1.5px] border-black/10 rounded-lg overflow-hidden bg-[#FAFAFA]">
-        <div class="flex-1 min-h-0">
-          @if (invoicePreviewKind() === 'image') {
-          <img [src]="invoicePreviewUrl()" alt="Vista previa de la factura" class="w-full h-full object-contain bg-black/5" />
-          } @else if (invoicePreviewKind() === 'pdf') {
-          <iframe [src]="invoicePreviewUrl()" title="Vista previa de la factura" class="w-full h-full block border-none"></iframe>
-          } @else {
-          <div class="w-full h-full flex flex-col items-center justify-center text-center px-6">
-            <app-icon name="document" svgClass="w-7 h-7 mb-2.5" />
-          </div>
+          @if (wizardClosable()) {
+          <button class="sx-icon-btn sx-pop" (click)="closeWizard()" aria-label="Cerrar">
+            <app-icon name="x-mark" svgClass="w-4 h-4" />
+          </button>
+          } @else if (view !== 'invoice') {
+          <button class="sx-btn sx-btn--ghost h-8.5! px-3! text-[0.82rem]!" (click)="goBack()">
+            <app-icon name="arrow-left" svgClass="w-3.5 h-3.5" /> Volver
+          </button>
           }
         </div>
-        <div class="flex items-center justify-between gap-3 py-2.5 px-3.5 border-t border-black/10 bg-white shrink-0">
-          <span class="text-[0.82rem] font-semibold text-[#16A34A] break-all min-w-0">
-            <app-icon name="check-circle" svgClass="w-4 h-4 mr-1" />{{ file.name }}
-          </span>
-          <button type="button" class="shrink-0 text-[0.78rem] font-semibold text-[#227CFF] bg-transparent border-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:underline"
-            [disabled]="comparisonLoading()" (click)="invoiceFileInput.click()">Cambiar</button>
-        </div>
-      </div>
-      } @else {
-      <div class="flex-1 min-h-0 border-2 border-dashed border-black/14 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-[#FAFAFA] hover:border-[#227CFF] hover:bg-[#EAF2FF]"
-        (click)="invoiceFileInput.click()" (dragover)="$event.preventDefault()" (drop)="onInvoiceDrop($event)">
-        <app-icon name="document" svgClass="w-7 h-7 mb-2.5" />
-        <p class="text-[0.9rem] font-bold text-[#0F172A] m-0 mb-1">Última factura</p>
-        <p class="text-[0.78rem] text-[#94A3B8] m-0">Arrastra el archivo aquí o haz clic para seleccionar</p>
-        <span class="inline-block mt-2 text-[0.72rem] text-[#CBD5E1]">JPG, PNG o PDF · Máx. 10MB</span>
-      </div>
-      }
-      <input #invoiceFileInput type="file" accept="image/*,.pdf" hidden (change)="onInvoiceFileSelect($event)" />
-      @if (invoiceSubmitted && !invoiceFile()) {
-      <span class="block mt-1.5 text-[0.76rem] text-[#DC2626] shrink-0">Este documento es obligatorio</span>
-      }
-      @if (comparisonError()) {
-      <div class="flex items-center gap-2 py-2.5 px-3 rounded-lg mt-3 bg-[#EF4444]/8 border border-[#EF4444]/30 text-[#DC2626] text-[0.82rem] shrink-0">
-        <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
-        <span>{{ comparisonError() }}</span>
-      </div>
-      }
 
-      <button class="w-full py-3.5 px-4 mt-5 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors shrink-0 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:bg-[#1A6FE8]"
-        [disabled]="comparisonLoading()" (click)="submitInvoice()">
-        @if (comparisonLoading()) {
-        <app-basiko-loader [size]="18" [onColor]="true" />
-        <span>Procesando factura...</span>
-        } @else {
-        <span>Continuar</span>
+        <!-- Barra de progreso por etapas -->
+        <ol class="grid gap-1.5 m-0 p-0 list-none" [style.grid-template-columns]="'repeat(' + stages.length + ', 1fr)'">
+          @for (s of stages; track s; let i = $index) {
+          <li class="min-w-0">
+            <span class="wizard-seg" [class.is-done]="i < wizardStage()" [class.is-current]="i === wizardStage()"></span>
+            <span class="block mt-1.5 text-[0.7rem] truncate transition-colors duration-300"
+              [class]="i <= wizardStage() ? 'text-sx-text font-medium' : 'text-sx-text-3'">{{ s }}</span>
+          </li>
+          }
+        </ol>
+      </div>
+
+      <!-- Contenido del paso: se recrea al cambiar de pantalla para lanzar la transición -->
+      @for (m of [wizardMotion()]; track m.view) {
+      <div class="wizard-body flex-1 min-h-0 overflow-y-auto px-7 pt-6 pb-7"
+        [class.sx-step-fwd]="m.dir === 'fwd'" [class.sx-step-back]="m.dir === 'back'">
+
+        @switch (m.view) {
+
+        <!-- ── Método de alta ── -->
+        @case ('mode') {
+        <h2 id="wizard-title" class="wizard-title">¿Cómo quieres dar el alta?</h2>
+        <p class="wizard-lead">Elige cómo vas a completar los datos del suministro.</p>
+
+        <div class="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 mb-6 sx-stagger">
+          <button type="button" [class]="modeCardClasses(pendingAltaMode() === 'automatica')" (click)="pendingAltaMode.set('automatica')">
+            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="inline-flex items-center gap-1 h-5.5 px-2 mb-3 rounded-full bg-sx-primary text-white text-[0.68rem] font-medium">
+              <app-icon name="sparkles" svgClass="w-3 h-3" /> Recomendado
+            </span>
+            <p class="text-[1.15rem] font-semibold text-sx-text m-0 leading-[1.2] tracking-[-0.025em]">Carga <span class="text-sx-primary-text">automatizada</span></p>
+            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">Sube la factura y nuestra IA escribirá la mayoría de datos por ti.</p>
+            <div class="w-full mt-auto rounded-xl overflow-hidden">
+              <img src="/image_auto.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
+            </div>
+          </button>
+          <button type="button" [class]="modeCardClasses(pendingAltaMode() === 'manual')" (click)="pendingAltaMode.set('manual')">
+            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="h-5.5 mb-3"></span>
+            <p class="text-[1.15rem] font-semibold text-sx-text m-0 leading-[1.2] tracking-[-0.025em]">Carga <span class="text-sx-primary-text">manual</span></p>
+            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">Controlas cada dato que introduces. Algo más lento, pero más seguro.</p>
+            <div class="w-full mt-auto rounded-xl overflow-hidden">
+              <img src="/image_manual.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
+            </div>
+          </button>
+        </div>
+
+        <button type="button" class="sx-btn w-full group" [disabled]="!pendingAltaMode()" (click)="confirmAltaMode()">
+          Continuar <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-enabled:group-hover:translate-x-1" />
+        </button>
         }
-      </button>
+
+        <!-- ── Factura (OCR) ── -->
+        @case ('invoice') {
+        <h2 id="wizard-title" class="wizard-title">Sube la última factura</h2>
+        <p class="wizard-lead">La leemos con IA para rellenar el alta por ti.</p>
+
+        @if (invoiceFile(); as file) {
+        <div class="sx-pop h-[min(46vh,420px)] flex flex-col rounded-2xl overflow-hidden bg-sx-surface-2 shadow-[inset_0_0_0_1px_var(--sx-border)]">
+          <div class="flex-1 min-h-0">
+            @if (invoicePreviewKind() === 'image') {
+            <img [src]="invoicePreviewUrl()" alt="Vista previa de la factura" class="w-full h-full object-contain" />
+            } @else if (invoicePreviewKind() === 'pdf') {
+            <iframe [src]="invoicePreviewUrl()" title="Vista previa de la factura" class="w-full h-full block border-none"></iframe>
+            } @else {
+            <div class="w-full h-full flex flex-col items-center justify-center text-center px-6 text-sx-text-3">
+              <app-icon name="document" svgClass="w-8 h-8" />
+            </div>
+            }
+          </div>
+          <div class="flex items-center justify-between gap-3 py-3 px-4 bg-white border-t border-sx-border shrink-0">
+            <span class="inline-flex items-center gap-2 text-[0.84rem] font-medium text-sx-text break-all min-w-0">
+              <span class="w-5 h-5 rounded-full bg-sx-green grid place-items-center shrink-0">
+                <svg viewBox="0 0 24 24" class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              {{ file.name }}
+            </span>
+            <button type="button" class="shrink-0 text-[0.8rem] font-medium text-sx-primary-text bg-transparent border-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:underline"
+              [disabled]="comparisonLoading()" (click)="invoiceFileInput.click()">Cambiar</button>
+          </div>
+        </div>
+        } @else {
+        <div class="wizard-drop group h-[min(46vh,420px)] rounded-2xl flex flex-col items-center justify-center text-center cursor-pointer px-6"
+          [class.is-error]="invoiceSubmitted && !invoiceFile()"
+          (click)="invoiceFileInput.click()" (dragover)="$event.preventDefault()" (drop)="onInvoiceDrop($event)">
+          <span class="w-14 h-14 rounded-2xl grid place-items-center bg-white text-sx-primary-text mb-4 shadow-[0_0_0_1px_var(--sx-primary-line),0_14px_30px_-14px_var(--sx-primary-glow)] transition-transform duration-500 ease-(--ease-out) group-hover:-translate-y-1 group-hover:scale-105">
+            <app-icon name="document-plus" svgClass="w-6 h-6" />
+          </span>
+          <p class="text-[0.98rem] font-semibold text-sx-text m-0 mb-1 tracking-[-0.02em]">Arrastra la factura aquí</p>
+          <p class="text-[0.84rem] text-sx-text-2 m-0">o <span class="text-sx-primary-text font-medium">haz clic para seleccionarla</span></p>
+          <span class="inline-block mt-3 text-[0.75rem] text-sx-text-3">JPG, PNG o PDF · Máx. 10 MB</span>
+        </div>
+        }
+        <input #invoiceFileInput type="file" accept="image/*,.pdf" hidden (change)="onInvoiceFileSelect($event)" />
+        @if (invoiceSubmitted && !invoiceFile()) {
+        <span class="sx-pop block mt-2 text-[0.78rem] text-sx-red">Este documento es obligatorio</span>
+        }
+        @if (comparisonError()) {
+        <div class="sx-pop flex items-center gap-2 py-3 px-3.5 rounded-xl mt-3 bg-sx-red-bg text-sx-red text-[0.84rem] shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)]">
+          <app-icon name="exclamation-circle" svgClass="w-4 h-4 shrink-0" />
+          <span>{{ comparisonError() }}</span>
+        </div>
+        }
+
+        <button class="sx-btn w-full mt-5 group" [class.wizard-busy]="comparisonLoading()" [disabled]="comparisonLoading()" (click)="submitInvoice()">
+          @if (comparisonLoading()) {
+          <app-basiko-loader [size]="18" [onColor]="true" />
+          <span>Leyendo la factura…</span>
+          } @else {
+          <span>Continuar</span>
+          <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-hover:translate-x-1" />
+          }
+        </button>
+        }
+
+        <!-- ── ¿Tiene suministro activo? ── -->
+        @case ('active') {
+        <h2 id="wizard-title" class="wizard-title">¿Este punto ya tiene suministro de {{ supplyLabel().toLowerCase() }}?</h2>
+        <p class="wizard-lead">Así sabemos si es un cambio de compañía o un alta nueva.</p>
+
+        <div class="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 mb-6 sx-stagger">
+          <button type="button" [class]="modeCardClasses(pendingHasActiveSupply() === true)" (click)="pendingHasActiveSupply.set(true)">
+            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="w-10 h-10 rounded-xl grid place-items-center bg-sx-primary-bg text-sx-primary-text mb-5"><app-icon name="arrow-path" svgClass="w-5 h-5" /></span>
+            <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em]"><span class="text-sx-primary-text">Sí</span>, ya tiene suministro</p>
+            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 leading-normal">El punto ya tiene contratado este servicio con otra compañía.</p>
+          </button>
+          <button type="button" [class]="modeCardClasses(pendingHasActiveSupply() === false)" (click)="pendingHasActiveSupply.set(false)">
+            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="w-10 h-10 rounded-xl grid place-items-center bg-sx-primary-bg text-sx-primary-text mb-5"><app-icon name="plus-circle" svgClass="w-5 h-5" /></span>
+            <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em]"><span class="text-sx-primary-text">No</span>, es un alta nueva</p>
+            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 leading-normal">El punto no tiene hoy este servicio con ninguna compañía.</p>
+          </button>
+        </div>
+
+        <button type="button" class="sx-btn w-full group" [disabled]="pendingHasActiveSupply() === null" (click)="confirmHasActiveSupply()">
+          Continuar <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-enabled:group-hover:translate-x-1" />
+        </button>
+        }
+
+        <!-- ── Titularidad ── -->
+        @case ('ownership') {
+        <h2 id="wizard-title" class="wizard-title">¿Con o sin cambio de titular?</h2>
+        <p class="wizard-lead">Indica si el contrato pasa a nombre de otra persona.</p>
+
+        <div class="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 mb-6 sx-stagger">
+          <button type="button" [class]="modeCardClasses(pendingOwnership() === 'with-change')" (click)="pendingOwnership.set('with-change')">
+            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em] pr-8"><span class="text-sx-primary-text">Con</span> cambio de titular</p>
+            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">El nuevo titular es una persona distinta a la que figura en la factura actual.</p>
+            <div class="w-full mt-auto rounded-xl overflow-hidden">
+              <img src="/image_cct.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
+            </div>
+          </button>
+          <button type="button" [class]="modeCardClasses(pendingOwnership() === 'without-change')" (click)="pendingOwnership.set('without-change')">
+            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em] pr-8"><span class="text-sx-primary-text">Sin</span> cambio de titular</p>
+            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">El titular sigue siendo la misma persona que ya figura en la factura.</p>
+            <div class="w-full mt-auto rounded-xl overflow-hidden">
+              <img src="/image_sct.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
+            </div>
+          </button>
+        </div>
+
+        <button type="button" class="sx-btn w-full group" [disabled]="!pendingOwnership()" (click)="confirmOwnership()">
+          Continuar <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-enabled:group-hover:translate-x-1" />
+        </button>
+        }
+
+        <!-- ── Datos del titular ── -->
+        @case ('holder') {
+        <h2 id="wizard-title" class="wizard-title">Datos del nuevo titular</h2>
+        <p class="wizard-lead">
+          @if (hasActiveSupply() === false) { Completa los datos del titular del nuevo contrato. }
+          @else if (ownershipType() === 'without-change') { Revisa los datos leídos de la factura y corrígelos si hace falta. }
+          @else { Completa los datos del nuevo titular. }
+        </p>
+        <app-holder-data-step [initialData]="holderPrefill()" [isHolderChange]="ownershipType() === 'with-change'" (submitted)="onHolderSubmit($event)" />
+        }
+
+        <!-- ── Punto de suministro ── -->
+        @case ('point') {
+        <h2 id="wizard-title" class="wizard-title">Datos del punto de suministro</h2>
+        <p class="wizard-lead">Revisa los datos leídos de la factura y corrígelos si hace falta.</p>
+        <app-supply-point-step [selectedSupply]="selectedSupply()" [initialData]="supplyPointPrefill()" (submitted)="onSupplyPointSubmit($event)" />
+        }
+
+        <!-- ── Producto ── -->
+        @case ('product') {
+        <h2 id="wizard-title" class="wizard-title">¿Qué producto contrató?</h2>
+        <p class="wizard-lead">Solo se pueden dar de alta directa productos con comisión fija.</p>
+        <app-product-select-step [products]="eligibleProducts()" [loading]="loadingProducts()" [error]="productsError()"
+          (select)="onProductSelected($event)" />
+        }
+
+        <!-- ── Documentación ── -->
+        @case ('documents') {
+        <h2 id="wizard-title" class="wizard-title">Documentación</h2>
+        <p class="wizard-lead">Adjunta los documentos para completar el alta.</p>
+        <app-documents-step (submitted)="onDocumentsSubmit($event)" />
+        }
+        }
+      </div>
+      }
     </div>
   </div>
   }
@@ -282,13 +252,21 @@
 
   <!-- ─── Dando de alta el suministro ─── -->
   @if (registering()) {
-  <div class="flex flex-col items-center justify-center text-center py-24 gap-4">
-    <app-basiko-loader [size]="40" />
-    <p class="text-[0.95rem] text-[#64748B] m-0">Dando de alta el suministro...</p>
+  <div class="sx-rise flex flex-col items-center justify-center text-center py-28 gap-5">
+    <div class="relative w-20 h-20 grid place-items-center">
+      <span class="absolute inset-0 rounded-full bg-sx-primary-bg animate-ping [animation-duration:2s]"></span>
+      <span class="relative w-20 h-20 rounded-full bg-white grid place-items-center shadow-[0_0_0_1px_var(--sx-primary-line),0_20px_50px_-20px_var(--sx-primary-glow)]">
+        <app-basiko-loader [size]="34" />
+      </span>
+    </div>
+    <div>
+      <p class="text-[1.1rem] font-semibold text-sx-text m-0 tracking-[-0.02em]">Dando de alta el suministro…</p>
+      <p class="text-[0.88rem] text-sx-text-2 m-0 mt-1">Esto puede tardar unos segundos.</p>
+    </div>
   </div>
   }
 
-  <!-- ─── RESULT SCREEN ─── -->
+  <!-- ─── Resultado ─── -->
   @if (status() !== 'idle') {
   <app-result-step [status]="status()" [submitError]="submitError()" [verificationWarning]="verificationWarning()"
     [correctFieldLabel]="errorFieldInfo()?.label ?? null" (retry)="reset()" (correct)="correctError()" />

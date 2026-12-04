@@ -177,24 +177,24 @@ export class SuppliesComponent implements OnInit {
   }
 
   typeBadgeClasses(type: string): string {
-    const base = 'inline-flex items-center gap-1 py-[3px] px-2.5 rounded-lg text-[0.7rem] font-bold tracking-wide border';
+    const base = 'inline-flex items-center gap-1 py-[3px] px-2.5 rounded-lg text-[0.7rem] font-semibold tracking-wide border';
     const variants: Record<string, string> = {
       luz:      'bg-[rgba(251,191,36,.12)] text-[#B8860B] border-[rgba(251,191,36,.3)]',
       gas:      'bg-[rgba(249,115,22,.12)] text-[#C2540A] border-[rgba(249,115,22,.3)]',
       movil:    'bg-[rgba(139,92,246,.12)] text-[#7C5CDE] border-[rgba(139,92,246,.3)]',
-      internet: 'bg-[rgba(34,124,255,.12)] text-[#1A6FE8] border-[rgba(34,124,255,.3)]',
+      internet: 'bg-[rgba(0,116,255,.12)] text-sx-primary-btn border-[rgba(0,116,255,.3)]',
     };
     return `${base} ${variants[type.toLowerCase()] ?? variants['internet']}`;
   }
 
   statusBadgeClasses(status: string): string {
-    const base = 'inline-flex items-center py-1 px-3 rounded-lg text-[0.7rem] font-bold border-none cursor-pointer uppercase tracking-wider';
+    const base = 'inline-flex items-center py-1 px-3 rounded-lg text-[0.7rem] font-semibold border-none cursor-pointer uppercase tracking-wider';
     const variants: Record<string, string> = {
-      pendingidentityverification: 'bg-[rgba(100,116,139,.1)] text-[#475569]',
-      pending:                     'bg-[rgba(100,116,139,.1)] text-[#475569]',
+      pendingidentityverification: 'bg-[rgba(100,116,139,.1)] text-sx-text-2',
+      pending:                     'bg-[rgba(100,116,139,.1)] text-sx-text-2',
       inprogress:                  'bg-[rgba(217,119,6,.12)] text-[#B45309]',
-      optimized:                   'bg-[rgba(22,163,74,.12)] text-[#16A34A]',
-      cancelled:                   'bg-[rgba(220,38,38,.1)] text-[#DC2626]',
+      optimized:                   'bg-[rgba(22,163,74,.12)] text-sx-green',
+      cancelled:                   'bg-[rgba(220,38,38,.1)] text-sx-red',
     };
     return `${base} ${variants[status.toLowerCase()] ?? variants['pending']} disabled:opacity-60 disabled:cursor-not-allowed`;
   }

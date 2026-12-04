@@ -1,36 +1,36 @@
 @if (loading) {
-<div class="flex items-center justify-center gap-2 py-12 text-[#64748B] text-sm">
+<div class="flex items-center justify-center gap-2 py-12 text-sx-text-2 text-sm">
   <app-basiko-loader [size]="20" /> Cargando productos disponibles...
 </div>
 } @else if (error) {
-<div class="flex items-center gap-2 py-3 px-4 rounded-lg bg-[#EF4444]/8 border border-[#EF4444]/30 text-[#DC2626] text-sm">
+<div class="flex items-center gap-2 py-3 px-4 rounded-lg bg-sx-red/8 border border-sx-red/30 text-sx-red text-sm">
   <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ error }}
 </div>
 } @else if (!products.length) {
-<div class="flex flex-col items-center gap-2 py-12 text-center text-[#64748B] text-sm max-w-110 mx-auto">
+<div class="flex flex-col items-center gap-2 py-12 text-center text-sx-text-2 text-sm max-w-110 mx-auto">
   <app-icon name="exclamation-triangle" svgClass="w-6 h-6" />
   <span>No hay productos con comisión fija disponibles para este tipo de suministro.</span>
-  <span class="text-xs text-[#94A3B8]">Un alta directa (sin comparativa) solo puede usar productos con comisión
+  <span class="text-xs text-sx-text-3">Un alta directa (sin comparativa) solo puede usar productos con comisión
     fija — si el producto que buscas tiene comisión por porcentaje, da de alta este suministro desde el Comparador en
     su lugar.</span>
 </div>
 } @else {
 <div class="flex flex-col gap-4 max-w-170">
   @if (pricesError()) {
-  <div class="flex items-center gap-2 py-2 px-3.5 rounded-lg bg-[#EF4444]/8 border border-[#EF4444]/30 text-[#DC2626] text-[0.8rem]">
+  <div class="flex items-center gap-2 py-2 px-3.5 rounded-lg bg-sx-red/8 border border-sx-red/30 text-sx-red text-[0.8rem]">
     <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ pricesError() }}
   </div>
   }
   @if (tariffOptions.length > 1) {
   <div class="flex items-center gap-2 flex-wrap">
     <button type="button"
-      [class]="selectedTariff() === null ? 'py-1.5 px-3.5 rounded-full text-[0.8rem] font-semibold cursor-pointer border-none bg-[#227CFF] text-white' : 'py-1.5 px-3.5 rounded-full text-[0.8rem] font-semibold cursor-pointer border-[1.5px] border-black/10 bg-white text-[#64748B] hover:border-[#227CFF] hover:text-[#227CFF]'"
+      [class]="selectedTariff() === null ? 'py-1.5 px-3.5 rounded-full text-[0.8rem] font-semibold cursor-pointer border-none bg-sx-primary text-white' : 'py-1.5 px-3.5 rounded-full text-[0.8rem] font-semibold cursor-pointer border border-sx-border bg-white text-sx-text-2 hover:border-sx-primary hover:text-sx-primary'"
       (click)="selectedTariff.set(null)">
       Todas
     </button>
     @for (t of tariffOptions; track t) {
     <button type="button"
-      [class]="selectedTariff() === t ? 'py-1.5 px-3.5 rounded-full text-[0.8rem] font-semibold cursor-pointer border-none bg-[#227CFF] text-white' : 'py-1.5 px-3.5 rounded-full text-[0.8rem] font-semibold cursor-pointer border-[1.5px] border-black/10 bg-white text-[#64748B] hover:border-[#227CFF] hover:text-[#227CFF]'"
+      [class]="selectedTariff() === t ? 'py-1.5 px-3.5 rounded-full text-[0.8rem] font-semibold cursor-pointer border-none bg-sx-primary text-white' : 'py-1.5 px-3.5 rounded-full text-[0.8rem] font-semibold cursor-pointer border border-sx-border bg-white text-sx-text-2 hover:border-sx-primary hover:text-sx-primary'"
       (click)="selectedTariff.set(t)">
       {{ t }}
     </button>
@@ -41,24 +41,24 @@
   @for (p of filteredProducts; track p.id) {
   <button type="button" [class]="cardClasses(pendingProductId() === p.id)" (click)="pendingProductId.set(p.id)">
     <div class="flex flex-col gap-1">
-      <span class="text-[1rem] font-bold text-[#0F172A] leading-snug">{{ p.name }}</span>
-      <span class="text-[0.8rem] text-[#64748B]">Tarifa <span class="font-semibold text-[#227CFF]">{{ p.tariffName }}</span></span>
+      <span class="text-[1rem] font-semibold text-sx-text leading-snug">{{ p.name }}</span>
+      <span class="text-[0.8rem] text-sx-text-2">Tarifa <span class="font-semibold text-sx-primary">{{ p.tariffName }}</span></span>
     </div>
     <div class="flex items-center justify-between pt-3 mt-auto border-t border-black/5">
-      <span class="flex items-center gap-1.5 min-w-0 text-[0.78rem] font-semibold text-[#64748B]">
+      <span class="flex items-center gap-1.5 min-w-0 text-[0.78rem] font-semibold text-sx-text-2">
         @if (p.providerLogoUrl) {
         <img [src]="p.providerLogoUrl" [alt]="p.providerName" class="w-4 h-4 rounded object-contain shrink-0" />
         }
         <span class="truncate">{{ p.providerName || '—' }}</span>
       </span>
-      <span class="text-[0.76rem] font-bold text-[#227CFF] hover:underline cursor-pointer shrink-0" (click)="showPrices($event, p)">
+      <span class="text-[0.76rem] font-semibold text-sx-primary hover:underline cursor-pointer shrink-0" (click)="showPrices($event, p)">
         {{ loadingPrices() === p.id ? 'Cargando...' : 'Ver precios' }}
       </span>
     </div>
   </button>
   }
   </div>
-  <button type="button" class="w-full py-3 rounded-lg bg-[#227CFF] text-white text-sm font-bold border-none cursor-pointer transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+  <button type="button" class="sx-btn w-full h-11! text-sm!"
     [disabled]="pendingProductId() === null" (click)="confirm()">
     Continuar
   </button>
@@ -69,24 +69,24 @@
   <div class="bg-white rounded-lg p-6 w-[min(94vw,480px)] max-h-[85vh] overflow-y-auto flex flex-col gap-4" (click)="$event.stopPropagation()">
     <div class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
-        <span class="text-base font-bold text-[#0F172A]">{{ vp.name }}</span>
-        <span class="text-[0.8rem] text-[#64748B]">Tarifa <span class="font-semibold text-[#227CFF]">{{ vp.tariffName }}</span></span>
+        <span class="text-base font-semibold text-sx-text">{{ vp.name }}</span>
+        <span class="text-[0.8rem] text-sx-text-2">Tarifa <span class="font-semibold text-sx-primary">{{ vp.tariffName }}</span></span>
       </div>
-      <button type="button" class="w-7 h-7 rounded-lg border border-black/10 bg-transparent text-[#64748B] cursor-pointer flex items-center justify-center shrink-0 hover:text-[#DC2626] hover:border-[#FECACA] hover:bg-[#FEF2F2]" (click)="closePrices()">
+      <button type="button" class="w-7 h-7 rounded-lg border border-sx-border bg-transparent text-sx-text-2 cursor-pointer flex items-center justify-center shrink-0 hover:text-sx-red hover:border-[#FECACA] hover:bg-sx-red-bg" (click)="closePrices()">
         <app-icon name="x-mark" svgClass="w-3.5 h-3.5" />
       </button>
     </div>
 
     @if (vp.energyPeriods?.length) {
     <div class="flex flex-col gap-2.5">
-      <div class="flex items-center gap-1.5 text-[0.8rem] font-bold text-[#64748B]">
+      <div class="flex items-center gap-1.5 text-[0.8rem] font-semibold text-sx-text-2">
         <app-icon name="bolt" svgClass="w-3 h-3" style="color:#FACC15" /> Energía (€/kWh)
       </div>
       <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(72px,1fr))]">
         @for (ep of vp.energyPeriods; track ep.period) {
         <div class="flex flex-col items-center gap-0.75">
-          <span class="text-[10px] font-bold text-[#94A3B8] uppercase">{{ ep.period }}</span>
-          <span class="text-xs font-semibold tabular-nums text-[#0F172A] bg-white border border-black/10 rounded-lg py-1.25 px-2 w-full text-center">{{ ep.priceKwh ?? '—' }}</span>
+          <span class="text-[10px] font-semibold text-sx-text-3 uppercase">{{ ep.period }}</span>
+          <span class="text-xs font-semibold tabular-nums text-sx-text bg-white border border-sx-border rounded-2xl py-1.25 px-2 w-full text-center">{{ ep.priceKwh ?? '—' }}</span>
         </div>
         }
       </div>
@@ -95,14 +95,14 @@
 
     @if (vp.powerPeriods?.length) {
     <div class="flex flex-col gap-2.5">
-      <div class="flex items-center gap-1.5 text-[0.8rem] font-bold text-[#64748B]">
+      <div class="flex items-center gap-1.5 text-[0.8rem] font-semibold text-sx-text-2">
         <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#60A5FA"></span> Potencia (€/kW·día)
       </div>
       <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(72px,1fr))]">
         @for (pp of vp.powerPeriods; track pp.period) {
         <div class="flex flex-col items-center gap-0.75">
-          <span class="text-[10px] font-bold text-[#94A3B8] uppercase">{{ pp.period }}</span>
-          <span class="text-xs font-semibold tabular-nums text-[#0F172A] bg-white border border-black/10 rounded-lg py-1.25 px-2 w-full text-center">{{ pp.priceKwDay ?? 'BOE' }}</span>
+          <span class="text-[10px] font-semibold text-sx-text-3 uppercase">{{ pp.period }}</span>
+          <span class="text-xs font-semibold tabular-nums text-sx-text bg-white border border-sx-border rounded-2xl py-1.25 px-2 w-full text-center">{{ pp.priceKwDay ?? 'BOE' }}</span>
         </div>
         }
       </div>
@@ -110,7 +110,7 @@
     }
 
     @if (!vp.energyPeriods?.length && !vp.powerPeriods?.length) {
-    <span class="text-[0.8rem] text-[#94A3B8] text-center py-4">No hay datos de precio disponibles para este producto.</span>
+    <span class="text-[0.8rem] text-sx-text-3 text-center py-4">No hay datos de precio disponibles para este producto.</span>
     }
   </div>
 </div>

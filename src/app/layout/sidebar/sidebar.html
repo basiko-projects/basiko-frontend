@@ -1,55 +1,46 @@
-<aside class="w-60 h-full bg-[#F6F6F6] border-r border-black/10 flex flex-col overflow-hidden font-sans">
+<aside class="sx-side w-64 h-full bg-(--sx-raised) border-r border-sx-border flex flex-col overflow-hidden font-sans">
 
-  <!-- Company branding -->
-  <div class="flex items-center gap-3 py-4.5 px-4 shrink-0">
-    <div
-      class="w-10.5 h-10.5 rounded-full bg-[#4375FF] flex items-center justify-center text-[1.05rem] font-bold text-white shrink-0">
-      {{ getInitial() }}</div>
-    <div class="flex-1 flex flex-col gap-px min-w-0">
-      <span
-        class="text-[14px] font-bold text-[#0F172A] tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis">{{
-        auth.currentUser()?.name || 'Administrador' }}</span>
-      <span class="text-[12px] text-[#94A3B8] whitespace-nowrap overflow-hidden text-ellipsis">Bienvenido a Basiko</span>
-    </div>
-  </div>
+  <!-- Marca -->
+  <a routerLink="/dashboard" class="flex items-center h-16 px-5 shrink-0 group" aria-label="Basiko, ir al panel">
+    <img src="/basiko-logo.png" alt="Basiko" width="696" height="187"
+      class="h-6.5 w-auto block transition-transform duration-400 ease-(--ease-out) group-hover:-translate-y-px" />
+  </a>
 
   <!-- Nav -->
-  <nav class="flex-1 py-3.5 px-2.5 flex flex-col gap-px overflow-y-auto">
+  <nav class="flex-1 pt-2 pb-3 px-3 flex flex-col gap-0.5 overflow-y-auto">
 
-    <!-- Items comunes (todos los roles) -->
-    @for (item of commercialItems; track item.route) {
+    @for (item of commercialItems; track item.route; let i = $index) {
     <a [routerLink]="item.route" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{exact: true}"
-      [class]="navItemClasses(rla.isActive)">
-      <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-transparent transition-colors">
+      class="sx-nav-item" [class.is-active]="rla.isActive" [style.--sx-n]="i">
+      <span class="sx-nav-item__icon">
         @if (item.iconSet === 'hero') {
-        <app-icon [name]="asIconName(item.icon)" [svgClass]="navIconClasses(rla.isActive)" />
+        <app-icon [name]="asIconName(item.icon)" svgClass="w-4.5 h-4.5" />
         } @else {
-        <i [class]="'pi ' + item.icon + ' ' + navIconClasses(rla.isActive)"></i>
+        <i [class]="'pi ' + item.icon + ' text-[1rem]'"></i>
         }
       </span>
-      <span class="flex-1">{{ item.label }}</span>
+      <span class="flex-1 truncate">{{ item.label }}</span>
       @if (item.badge) {
-      <span [class]="navBadgeClasses(rla.isActive)">{{ item.badge }}</span>
+      <span class="sx-nav-item__badge">{{ item.badge }}</span>
       }
     </a>
     }
 
-    <!-- Sección Administrador (solo admin) -->
     @if (auth.isAdmin()) {
-    <p class="text-[11px] font-semibold text-[#94A3B8] uppercase tracking-wide pt-3 px-3 pb-1 m-0">Administrador</p>
-    @for (item of adminItems; track item.route) {
-    <a [routerLink]="item.route" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{exact: true}"
-      [class]="navItemClasses(rla.isActive)">
-      <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-transparent transition-colors">
+    <p class="text-[11px] font-medium text-sx-text-3 uppercase tracking-[0.08em] pt-5 px-3 pb-1.5 m-0">Administrador</p>
+    @for (item of adminItems; track item.route; let i = $index) {
+    <a [routerLink]="item.route" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{exact: false}"
+      class="sx-nav-item" [class.is-active]="rla.isActive" [style.--sx-n]="i + commercialItems.length">
+      <span class="sx-nav-item__icon">
         @if (item.iconSet === 'hero') {
-        <app-icon [name]="asIconName(item.icon)" [svgClass]="navIconClasses(rla.isActive)" />
+        <app-icon [name]="asIconName(item.icon)" svgClass="w-4.5 h-4.5" />
         } @else {
-        <i [class]="'pi ' + item.icon + ' ' + navIconClasses(rla.isActive)"></i>
+        <i [class]="'pi ' + item.icon + ' text-[1rem]'"></i>
         }
       </span>
-      <span class="flex-1">{{ item.label }}</span>
+      <span class="flex-1 truncate">{{ item.label }}</span>
       @if (item.badge) {
-      <span [class]="navBadgeClasses(rla.isActive)">{{ item.badge }}</span>
+      <span class="sx-nav-item__badge">{{ item.badge }}</span>
       }
     </a>
     }
@@ -57,12 +48,26 @@
 
   </nav>
 
-  <!-- Help box -->
-  <div class="m-2.5 py-3.5 px-4 bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg shrink-0">
-    <p class="text-[0.82rem] font-semibold text-[#0F172A] m-0 mb-1">¿Necesitas ayuda?</p>
-    <p class="text-[0.72rem] text-[#64748B] m-0 mb-3 leading-[1.4]">Estamos disponibles para ayudarte</p>
+  <!-- Ayuda -->
+  <div class="relative mx-3 mb-3 p-4 rounded-xl overflow-hidden shrink-0 bg-sx-surface shadow-[inset_0_0_0_1px_var(--sx-border)]">
+    <div class="sx-glow w-40 h-40 -top-20 -right-16 opacity-70"></div>
+    <p class="relative text-[0.84rem] font-semibold text-sx-text m-0 mb-0.5 tracking-[-0.01em]">¿Necesitas ayuda?</p>
+    <p class="relative text-[0.75rem] text-sx-text-2 m-0 mb-3 leading-[1.45]">Escríbenos y te respondemos enseguida.</p>
     <a href="mailto:soporte@basiko.es"
-      class="block text-center py-2 bg-white border border-black/15 rounded-lg text-[0.78rem] font-semibold text-[#1A6FE8] no-underline transition-all hover:bg-[#EFF6FF] hover:border-[#227CFF]">Contactar</a>
+      class="relative group inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-sx-text no-underline">
+      Contactar
+      <app-icon name="arrow-right" svgClass="w-3.5 h-3.5 text-sx-primary-text transition-transform duration-400 ease-(--ease-out) group-hover:translate-x-1" />
+    </a>
+  </div>
+
+  <!-- Usuario -->
+  <div class="mx-3 mb-3 flex items-center gap-2.5 p-2.5 rounded-xl bg-[rgba(10,20,40,0.03)] shadow-[inset_0_0_0_1px_var(--sx-border)] shrink-0">
+    <span class="w-8.5 h-8.5 rounded-full grid place-items-center text-[0.8rem] font-semibold text-white shrink-0 bg-linear-135 from-sx-primary to-[#7FB8FF]">
+      {{ getInitial() }}</span>
+    <div class="min-w-0 flex-1">
+      <b class="block text-[0.8rem] font-medium text-sx-text truncate">{{ auth.currentUser()?.name || 'Administrador' }}</b>
+      <small class="block text-[0.7rem] text-sx-text-3 truncate">{{ auth.currentUser()?.email || 'Bienvenido a Basiko' }}</small>
+    </div>
   </div>
 
 </aside>

@@ -54,7 +54,7 @@
       <div class="grid gap-2.5" [style.grid-template-columns]="'repeat(' + columnCount + ', minmax(0,1fr))'">
         @for (p of visiblePeriods; track p; let i = $index) {
           <div class="flex flex-col gap-0.75 min-w-0">
-            <label class="text-[0.7rem] font-bold text-sx-text-3 text-center">{{ p }}</label>
+            <label class="text-[0.7rem] font-semibold text-sx-text-3 text-center">{{ p }}</label>
             <input pInputText type="number" [(ngModel)]="factors[i]" step="0.0001" placeholder="1.0000" class="text-center w-full min-w-0" />
           </div>
         }

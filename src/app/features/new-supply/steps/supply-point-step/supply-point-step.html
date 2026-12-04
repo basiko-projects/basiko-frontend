@@ -1,16 +1,16 @@
 <form class="flex flex-col gap-4.5" (submit)="$event.preventDefault(); submitForm()">
   <div class="grid grid-cols-[1fr_140px] gap-4 max-[480px]:grid-cols-1">
     <div class="flex flex-col gap-[0.45rem]">
-      <label class="text-[0.82rem] font-bold text-[#0F172A]">Dirección del punto de suministro *</label>
+      <label class="text-[0.82rem] font-semibold text-sx-text">Dirección del punto de suministro *</label>
       <input id="sp-street" type="text" [class]="formInputClasses(!!streetAddressError)" [(ngModel)]="supplyPointData.streetAddress" name="streetAddress"
         placeholder="Calle" autocomplete="nope" />
-      @if (streetAddressError) { <span class="text-[0.76rem] text-[#DC2626]">{{ streetAddressError }}</span> }
+      @if (streetAddressError) { <span class="text-[0.76rem] text-sx-red">{{ streetAddressError }}</span> }
     </div>
     <div class="flex flex-col gap-[0.45rem]">
-      <label class="text-[0.82rem] font-bold text-[#0F172A]">Número *</label>
+      <label class="text-[0.82rem] font-semibold text-sx-text">Número *</label>
       <input id="sp-number" type="text" [class]="formInputClasses(!!numberError)" [(ngModel)]="supplyPointData.number" name="number"
         placeholder="Nº" autocomplete="nope" />
-      @if (numberError) { <span class="text-[0.76rem] text-[#DC2626]">{{ numberError }}</span> }
+      @if (numberError) { <span class="text-[0.76rem] text-sx-red">{{ numberError }}</span> }
     </div>
   </div>
   <div class="grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
@@ -25,41 +25,41 @@
     <div class="flex flex-col gap-[0.45rem]">
       <input id="sp-postal-code" type="text" [class]="formInputClasses(!!postalCodeError)" [(ngModel)]="supplyPointData.postalCode" name="postalCode"
         placeholder="Código Postal" maxlength="5" autocomplete="nope" />
-      @if (postalCodeError) { <span class="text-[0.76rem] text-[#DC2626]">{{ postalCodeError }}</span> }
+      @if (postalCodeError) { <span class="text-[0.76rem] text-sx-red">{{ postalCodeError }}</span> }
     </div>
     <div class="flex flex-col gap-[0.45rem]">
       <input id="sp-province" type="text" [class]="formInputClasses(!!provinceError)" [(ngModel)]="supplyPointData.province" name="province"
         placeholder="Provincia" autocomplete="nope" />
-      @if (provinceError) { <span class="text-[0.76rem] text-[#DC2626]">{{ provinceError }}</span> }
+      @if (provinceError) { <span class="text-[0.76rem] text-sx-red">{{ provinceError }}</span> }
     </div>
   </div>
   <div class="flex flex-col gap-[0.45rem]">
     <input id="sp-city" type="text" [class]="formInputClasses(!!cityError)" [(ngModel)]="supplyPointData.city" name="city" placeholder="Localidad" autocomplete="nope" />
-    @if (cityError) { <span class="text-[0.76rem] text-[#DC2626]">{{ cityError }}</span> }
+    @if (cityError) { <span class="text-[0.76rem] text-sx-red">{{ cityError }}</span> }
   </div>
   @if (requiresCups()) {
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">CUPS *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">CUPS *</label>
     <input id="sp-cups" type="text" [class]="formInputClasses(!!cupsError)" [ngModel]="supplyPointData.cups" (ngModelChange)="onCupsInput($event)" name="cups"
       placeholder="ES0021309584339948938JN0F" maxlength="22" />
-    @if (cupsError) { <span class="text-[0.76rem] text-[#DC2626]">{{ cupsError }}</span> }
+    @if (cupsError) { <span class="text-[0.76rem] text-sx-red">{{ cupsError }}</span> }
   </div>
   } @else {
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Teléfono a portar *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Teléfono a portar *</label>
     <input type="tel" [class]="formInputClasses(!!phoneToPortError)" [ngModel]="supplyPointData.phoneToPort" (ngModelChange)="onPhoneToPortInput($event)"
       name="phoneToPort" placeholder="600 000 000" maxlength="9" />
-    @if (phoneToPortError) { <span class="text-[0.76rem] text-[#DC2626]">{{ phoneToPortError }}</span> }
+    @if (phoneToPortError) { <span class="text-[0.76rem] text-sx-red">{{ phoneToPortError }}</span> }
   </div>
   }
   <div class="flex flex-col gap-[0.45rem]">
-    <label class="text-[0.82rem] font-bold text-[#0F172A]">Cuenta bancaria (IBAN) *</label>
+    <label class="text-[0.82rem] font-semibold text-sx-text">Cuenta bancaria (IBAN) *</label>
     <input id="sp-iban" type="text" [class]="formInputClasses(!!bankAccountError)" [ngModel]="supplyPointData.bankAccount" (ngModelChange)="onBankAccountInput($event)"
       name="bankAccount" placeholder="ES35 3454 6753 2435 4434" />
-    @if (bankAccountError) { <span class="text-[0.76rem] text-[#DC2626]">{{ bankAccountError }}</span> }
+    @if (bankAccountError) { <span class="text-[0.76rem] text-sx-red">{{ bankAccountError }}</span> }
   </div>
   <button type="submit" [disabled]="validatingIban()"
-    class="w-full py-3.5 px-4 mt-2 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors hover:bg-[#1A6FE8] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+    class="sx-btn w-full mt-2">
     @if (validatingIban()) {
     <app-basiko-loader [size]="18" [onColor]="true" /> Validando IBAN...
     } @else {

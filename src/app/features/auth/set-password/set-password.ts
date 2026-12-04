@@ -54,7 +54,7 @@ export class SetPasswordComponent implements OnInit {
   }
 
   inputClasses(invalid: boolean): string {
-    const base = 'sp-input w-full h-[46px] px-3.5 bg-white border rounded-lg text-[14.5px] text-sx-text outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-sx-text-3 focus:shadow-[0_0_0_3px_rgba(34,124,255,0.15)]';
+    const base = 'sp-input w-full h-[46px] px-3.5 bg-white border rounded-lg text-[14.5px] text-sx-text outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-sx-text-3 focus:shadow-[0_0_0_3px_rgba(0,116,255,0.15)]';
     return invalid ? `${base} border-sx-red` : `${base} border-sx-border-2 focus:border-sx-primary`;
   }
 

@@ -254,19 +254,19 @@ export class DashboardComponent implements OnInit {
   }
 
   periodBtnClasses(active: boolean): string {
-    const base = 'py-[0.45rem] px-4.5 rounded-lg text-[0.845rem] cursor-pointer transition-all';
+    const base = 'h-8 px-3.5 rounded-[9px] text-[0.82rem] font-medium border-none cursor-pointer whitespace-nowrap transition-[background-color,color,box-shadow] duration-300 ease-(--ease-out)';
     return active
-      ? `${base} bg-[#227CFF] border border-[#227CFF] text-white font-semibold`
-      : `${base} border border-black/12 bg-white text-[#475569] font-medium hover:bg-[#F8FAFC] hover:text-[#0F172A]`;
+      ? `${base} bg-white text-sx-text shadow-[0_1px_2px_rgba(10,20,40,0.08),0_0_0_1px_rgba(10,20,40,0.04)]`
+      : `${base} bg-transparent text-sx-text-2 hover:text-sx-text`;
   }
 
   pillClasses(good: boolean): string {
-    const base = 'inline-flex items-center gap-[3px] rounded-lg text-[0.72rem] font-bold py-[0.2rem] px-2.25 whitespace-nowrap';
-    return good ? `${base} bg-[#16A34A]/10 text-[#16A34A]` : `${base} bg-[#DC2626]/10 text-[#DC2626]`;
+    const base = 'inline-flex items-center gap-[3px] rounded-full text-[0.72rem] font-medium py-[0.2rem] px-2.25 whitespace-nowrap';
+    return good ? `${base} bg-sx-primary-bg text-sx-primary-text` : `${base} bg-sx-red-bg text-sx-red`;
   }
 
   legendItemClasses(dim: boolean): string {
-    const base = 'inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[0.78rem] font-medium text-[#475569] p-0 transition-opacity';
+    const base = 'inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[0.78rem] font-medium text-sx-text-2 p-0 transition-opacity';
     return dim ? `${base} opacity-40` : base;
   }
 }

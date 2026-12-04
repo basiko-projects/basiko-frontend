@@ -213,7 +213,7 @@ export class BillingComponent implements OnInit, OnDestroy {
   }
 
   trendBadgeClasses(percentChange: number): string {
-    const base = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold';
+    const base = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold';
     return percentChange >= 0 ? `${base} bg-sx-green-bg text-sx-green` : `${base} bg-sx-red-bg text-sx-red`;
   }
 
@@ -222,7 +222,7 @@ export class BillingComponent implements OnInit, OnDestroy {
   }
 
   pendingStatusClasses(status: string): string {
-    const base = 'inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold';
+    const base = 'inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold';
     return status === 'Cancelled' ? `${base} bg-sx-red-bg text-sx-red` : `${base} bg-sx-green-bg text-sx-green`;
   }
 }

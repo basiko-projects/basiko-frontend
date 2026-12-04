@@ -57,7 +57,7 @@ export class TarifaDetailComponent implements OnInit {
   }
   get typeBg() {
     const m: Record<string, string> = { LUZ: 'rgba(217,119,6,0.1)', GAS: 'rgba(5,150,105,0.1)', MOBILE: 'rgba(124,58,237,0.1)', INTERNET: 'rgba(2,132,199,0.1)' };
-    return m[(this.detail()?.serviceType ?? '').toUpperCase()] ?? 'rgba(34,124,255,0.1)';
+    return m[(this.detail()?.serviceType ?? '').toUpperCase()] ?? 'rgba(0,116,255,0.1)';
   }
   get typeBorder() {
     const m: Record<string, string> = { LUZ: '#FDE68A', GAS: '#A7F3D0', MOBILE: '#DDD6FE', INTERNET: '#BAE6FD' };
@@ -120,7 +120,7 @@ export class TarifaDetailComponent implements OnInit {
   }
 
   statusChipClasses(isActive: boolean): string {
-    const base = 'inline-block py-[3px] px-2.5 rounded-lg text-[11px] font-bold border';
+    const base = 'inline-block py-[3px] px-2.5 rounded-lg text-[11px] font-semibold border';
     return isActive
       ? `${base} bg-sx-green-bg text-sx-green border-sx-border-2`
       : `${base} bg-sx-surface-2 text-sx-text-3 border-sx-border`;
@@ -134,7 +134,7 @@ export class TarifaDetailComponent implements OnInit {
   }
 
   typeBadgeClasses(type: string): string {
-    const base = 'inline-flex items-center py-[3px] px-2.5 rounded-lg text-[0.7rem] font-bold border';
+    const base = 'inline-flex items-center py-[3px] px-2.5 rounded-lg text-[0.7rem] font-semibold border';
     return type === 'INDEXED'
       ? `${base} bg-sx-primary-bg text-sx-primary-text border-sx-border-2`
       : `${base} bg-sx-surface-2 text-sx-text-2 border-sx-border`;

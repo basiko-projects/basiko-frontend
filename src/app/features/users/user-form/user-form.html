@@ -69,7 +69,7 @@
     <div class="mb-[1.1rem]">
       <label class="text-[0.81rem] font-semibold text-sx-text-2 block mb-1.5">Contraseña</label>
       @if (resetMessage()) {
-      <div class="flex items-center gap-2 bg-[#ECFDF5] border border-[#16A34A]/30 text-[#16A34A] rounded-lg py-2.5 px-3.5 text-[0.82rem]">
+      <div class="flex items-center gap-2 bg-sx-green-bg border border-sx-green/30 text-sx-green rounded-lg py-2.5 px-3.5 text-[0.82rem]">
         <app-icon name="check-circle" svgClass="w-3.5 h-3.5 shrink-0" />
         <span>{{ resetMessage() }}</span>
       </div>
@@ -81,7 +81,7 @@
       </div>
       }
       <button type="button"
-        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-lg border border-black/12 bg-white text-[0.82rem] font-semibold text-sx-text-2 cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed hover:bg-sx-surface-2"
+        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-lg border border-sx-border-2 bg-white text-[0.82rem] font-semibold text-sx-text-2 cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed hover:bg-sx-surface-2"
         [disabled]="resetting()" (click)="resetPassword()">
         @if (resetting()) { <app-basiko-loader [size]="14" /> } @else { <app-icon name="arrow-path" svgClass="w-3.5 h-3.5" /> }
         Resetear contraseña

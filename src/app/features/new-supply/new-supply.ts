@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, computed, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { timeout } from 'rxjs/operators';
 import { ComparisonsService } from '../../core/services/comparisons.service';
@@ -18,6 +18,23 @@ import { ResultStep } from './steps/result-step/result-step';
 import { Icon } from '../../shared/components/icon/icon';
 
 type Step = 1 | 2 | 3 | 4 | 5;
+
+/** Pantalla visible del asistente de alta. Antes cada una era un modal independiente que se cerraba y abría
+ *  (parpadeo); ahora todas viven dentro del mismo panel y solo cambia el contenido, con transición. */
+type WizardView = 'mode' | 'invoice' | 'active' | 'ownership' | 'holder' | 'point' | 'product' | 'documents';
+
+const WIZARD_ORDER: WizardView[] = ['mode', 'invoice', 'active', 'ownership', 'holder', 'point', 'product', 'documents'];
+
+/** Etapas que se muestran en la barra de progreso (varias pantallas comparten etapa) */
+const WIZARD_STAGES = ['Método', 'Titular', 'Suministro', 'Producto', 'Documentos'] as const;
+const VIEW_STAGE: Record<WizardView, number> = {
+  mode: 0, invoice: 0, active: 1, ownership: 1, holder: 1, point: 2, product: 3, documents: 4,
+};
+/** Ancho del panel según la pantalla — se anima al cambiar (ver .sx-modal) */
+const VIEW_WIDTH: Record<WizardView, string> = {
+  mode: '820px', invoice: '760px', active: '820px', ownership: '820px',
+  holder: '660px', point: '660px', product: '660px', documents: '660px',
+};
 
 const GENERIC_ERROR = 'Ocurrió un error inesperado. Por favor intenta de nuevo más tarde.';
 
@@ -148,6 +165,67 @@ export class NewSupplyComponent implements OnDestroy {
   eligibleProducts = signal<EligibleProduct[]>([]);
   productsError = signal('');
 
+  readonly stages = WIZARD_STAGES;
+
+  /** Qué pantalla del asistente toca mostrar — misma lógica que tenían los @if de cada modal */
+  wizardView = computed<WizardView | null>(() => {
+    if (this.status() !== 'idle' || this.registering()) return null;
+    if (this.showModeModal()) return 'mode';
+    if (this.showInvoiceModal()) return 'invoice';
+    switch (this.step()) {
+      case 2:
+        if (this.hasActiveSupply() === null) return 'active';
+        if (this.hasActiveSupply() === true && !this.ownershipType()) return 'ownership';
+        return 'holder';
+      case 3: return 'point';
+      case 4: return 'product';
+      case 5: return 'documents';
+      default: return null;
+    }
+  });
+
+  /** Dirección de la transición: hacia delante entra por la derecha, al volver entra por la izquierda */
+  private lastViewIndex = -1;
+  wizardMotion = computed(() => {
+    const view = this.wizardView();
+    const idx = view ? WIZARD_ORDER.indexOf(view) : -1;
+    const dir: 'fwd' | 'back' = idx >= this.lastViewIndex ? 'fwd' : 'back';
+    this.lastViewIndex = idx;
+    return { view, dir };
+  });
+
+  wizardStage = computed(() => {
+    const view = this.wizardView();
+    return view ? VIEW_STAGE[view] : 0;
+  });
+
+  wizardWidth = computed(() => {
+    const view = this.wizardView();
+    return view ? VIEW_WIDTH[view] : '660px';
+  });
+
+  /** Solo se puede cerrar el asistente (clic fuera / X / Esc) en las pantallas donde antes se podía */
+  wizardClosable = computed(() => {
+    const view = this.wizardView();
+    return view === 'mode' || (view === 'invoice' && !this.comparisonLoading());
+  });
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.wizardClosable()) this.closeWizard();
+  }
+
+  closeWizard() {
+    const view = this.wizardView();
+    if (view === 'mode') this.closeModeModal();
+    else if (view === 'invoice') this.closeInvoiceModal();
+  }
+
+  supplyLabel = computed(() => {
+    const kind = this.selectedSupply();
+    return kind === 'electricity' ? 'Luz' : kind === 'gas' ? 'Gas' : kind === 'internet' ? 'Internet' : '';
+  });
+
   supplyOptions: SupplyOption[] = [
     { id: 'electricity', label: 'Suministro de luz',      description: 'Dar de alta nuevo suministro de luz',      icon: 'bolt',      available: true  },
     { id: 'gas',         label: 'Suministro de gas',      description: 'Dar de alta nuevo suministro de gas',      icon: 'cloud',     available: true  },
@@ -206,10 +284,7 @@ export class NewSupplyComponent implements OnDestroy {
   }
 
   modeCardClasses(selected: boolean): string {
-    const base = 'text-left flex flex-col items-start p-6 rounded-lg border-[1.5px] bg-white cursor-pointer transition-all';
-    return selected
-      ? `${base} border-[#227CFF] shadow-[0_0_0_3px_rgba(34,124,255,0.10)]`
-      : `${base} border-black/10 hover:border-[#227CFF] hover:shadow-[0_0_0_3px_rgba(34,124,255,0.10)] hover:-translate-y-0.5`;
+    return selected ? 'sx-choice is-selected' : 'sx-choice';
   }
 
   /** Se llama tras leer la factura por OCR — filtra el selector de producto a la tarifa real leída (ej. 2.0TD/3.0TD).

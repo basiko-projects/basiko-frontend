@@ -1,29 +1,27 @@
-<div class="flex h-screen overflow-hidden bg-white scheme-light">
-  <!-- Fixed sidebar — desktop only -->
+<div class="flex h-screen overflow-hidden bg-sx-bg scheme-light">
+  <!-- Menú lateral fijo — solo escritorio -->
   <app-sidebar class="hidden lg:block shrink-0" />
 
-  <!-- Mobile/tablet drawer -->
+  <!-- Menú lateral deslizante — móvil/tablet -->
   @if (drawerOpen()) {
-  <div class="fixed inset-0 bg-black/50 z-199 animate-[fade-in_150ms_ease] lg:hidden" (click)="closeSidebar()"></div>
+  <div class="fixed inset-0 bg-[rgba(10,20,40,0.32)] backdrop-blur-sm z-199 animate-[overlay-in_260ms_var(--ease-out)] lg:hidden" (click)="closeSidebar()"></div>
   }
   <div
-    class="fixed top-0 left-0 bottom-0 w-60 z-200 -translate-x-full transition-transform duration-200 ease-in-out lg:hidden"
-    [class.translate-x-0]="drawerOpen()" [class.-translate-x-full]="!drawerOpen()">
+    class="fixed top-0 left-0 bottom-0 w-64 z-200 transition-transform duration-500 ease-(--ease-out) lg:hidden"
+    [style.box-shadow]="drawerOpen() ? '30px 0 70px -30px rgba(10,20,40,0.3)' : 'none'" [class.translate-x-0]="drawerOpen()" [class.-translate-x-full]="!drawerOpen()">
     <app-sidebar />
     @if (drawerOpen()) {
-    <button
-      class="absolute top-6 right-0 translate-x-1/2 w-8 h-8 rounded-lg border border-black/10 bg-white text-[#94A3B8] flex items-center justify-center cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.15)] transition-all hover:bg-red-50 hover:text-red-500 hover:border-red-500"
-      (click)="closeSidebar()" aria-label="Cerrar menú">
+    <button class="sx-icon-btn sx-pop absolute top-4 -right-12 bg-white!" (click)="closeSidebar()" aria-label="Cerrar menú">
       <app-icon name="x-mark" svgClass="w-4 h-4" />
     </button>
     }
   </div>
 
-  <!-- Main content area -->
+  <!-- Contenido -->
   <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
     <app-header (openSidebar)="openSidebar()" />
-    <main class="flex-1 overflow-x-hidden overflow-y-auto bg-white">
-      <div class="max-w-7xl mx-auto py-10 px-5 lg:px-10">
+    <main class="flex-1 overflow-x-hidden overflow-y-auto bg-sx-bg">
+      <div class="max-w-7xl mx-auto py-8 lg:py-10 px-5 lg:px-10">
         <router-outlet />
       </div>
     </main>

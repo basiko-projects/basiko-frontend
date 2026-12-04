@@ -1,8 +1,8 @@
 <div class="pb-12 font-sans">
 
   <div class="mb-8">
-    <h1 class="text-[1.75rem] font-bold text-[#0F172A] mb-1.5 tracking-tight leading-[1.2]">Comparador de tarifas</h1>
-    <p class="text-sm text-[#64748B] m-0">Elige el tipo de factura que quieres comparar</p>
+    <h1 class="text-[clamp(1.9rem,3.2vw,2.4rem)] font-semibold text-sx-text mb-2 tracking-[-0.04em] leading-[1.1]">Comparador de tarifas</h1>
+    <p class="text-sm text-sx-text-2 m-0">Elige el tipo de factura que quieres comparar</p>
   </div>
 
   <app-supply-type-step [options]="supplyOptions" (select)="selectSupply($event)" />
@@ -13,17 +13,17 @@
     <div class="bg-white rounded-lg p-6 w-[min(94vw,760px)] h-[min(90vh,720px)] flex flex-col" (click)="$event.stopPropagation()">
       <div class="flex items-start justify-between mb-4 shrink-0">
         <div>
-          <h2 class="text-lg font-bold text-[#0F172A] m-0 mb-1">Sube la factura</h2>
-          <p class="text-sm text-[#64748B] m-0">La analizamos y te mostramos cuánto pagaría con Basiko</p>
+          <h2 class="text-lg font-semibold text-sx-text m-0 mb-1">Sube la factura</h2>
+          <p class="text-sm text-sx-text-2 m-0">La analizamos y te mostramos cuánto pagaría con Basiko</p>
         </div>
-        <button class="w-8 h-8 rounded-lg border border-black/10 bg-transparent text-[#94A3B8] flex items-center justify-center cursor-pointer transition-all shrink-0 enabled:hover:bg-red-50 enabled:hover:text-red-500 enabled:hover:border-red-500 disabled:opacity-40 disabled:cursor-not-allowed"
+        <button class="w-8 h-8 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all shrink-0 enabled:hover:bg-red-50 enabled:hover:text-red-500 enabled:hover:border-red-500 disabled:opacity-40 disabled:cursor-not-allowed"
           [disabled]="comparisonLoading()" (click)="closeInvoiceModal()">
           <app-icon name="x-mark" svgClass="w-4 h-4" />
         </button>
       </div>
 
       @if (invoiceFile(); as file) {
-      <div class="flex-1 min-h-0 flex flex-col border-[1.5px] border-black/10 rounded-lg overflow-hidden bg-[#FAFAFA]">
+      <div class="flex-1 min-h-0 flex flex-col border border-sx-border rounded-lg overflow-hidden bg-sx-surface-2">
         <div class="flex-1 min-h-0">
           @if (invoicePreviewKind() === 'image') {
           <img [src]="invoicePreviewUrl()" alt="Vista previa de la factura" class="w-full h-full object-contain bg-black/5" />
@@ -35,35 +35,35 @@
           </div>
           }
         </div>
-        <div class="flex items-center justify-between gap-3 py-2.5 px-3.5 border-t border-black/10 bg-white shrink-0">
-          <span class="text-[0.82rem] font-semibold text-[#16A34A] break-all min-w-0">
+        <div class="flex items-center justify-between gap-3 py-2.5 px-3.5 border-t border-sx-border bg-white shrink-0">
+          <span class="text-[0.82rem] font-semibold text-sx-green break-all min-w-0">
             <app-icon name="check-circle" svgClass="w-4 h-4 mr-1" />{{ file.name }}
           </span>
-          <button type="button" class="shrink-0 text-[0.78rem] font-semibold text-[#227CFF] bg-transparent border-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:underline"
+          <button type="button" class="shrink-0 text-[0.78rem] font-semibold text-sx-primary bg-transparent border-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:underline"
             [disabled]="comparisonLoading()" (click)="invoiceCompareInput.click()">Cambiar</button>
         </div>
       </div>
       } @else {
-      <div class="flex-1 min-h-0 border-2 border-dashed border-black/14 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-[#FAFAFA] hover:border-[#227CFF] hover:bg-[#EAF2FF]"
+      <div class="flex-1 min-h-0 border-2 border-dashed border-sx-border rounded-xl flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-sx-surface-2 hover:border-sx-primary hover:bg-sx-primary-bg"
         (click)="invoiceCompareInput.click()" (dragover)="$event.preventDefault()" (drop)="onInvoiceDrop($event)">
         <app-icon name="document" svgClass="w-7 h-7 mb-2.5" />
-        <p class="text-[0.9rem] font-bold text-[#0F172A] m-0 mb-1">Factura</p>
-        <p class="text-[0.78rem] text-[#94A3B8] m-0">Arrastra el archivo aquí o haz clic para seleccionar</p>
+        <p class="text-[0.9rem] font-semibold text-sx-text m-0 mb-1">Factura</p>
+        <p class="text-[0.78rem] text-sx-text-3 m-0">Arrastra el archivo aquí o haz clic para seleccionar</p>
         <span class="inline-block mt-2 text-[0.72rem] text-[#CBD5E1]">JPG, PNG o PDF · Máx. 10MB</span>
       </div>
       }
       <input #invoiceCompareInput type="file" accept="image/*,.pdf" hidden (change)="onInvoiceFileSelect($event)" />
       @if (invoiceSubmitted && !invoiceFile()) {
-      <span class="block mt-1.5 text-[0.76rem] text-[#DC2626] shrink-0">Este documento es obligatorio</span>
+      <span class="block mt-1.5 text-[0.76rem] text-sx-red shrink-0">Este documento es obligatorio</span>
       }
       @if (comparisonError()) {
-      <div class="flex items-center gap-2 py-2.5 px-3 rounded-lg mt-3 bg-[#EF4444]/8 border border-[#EF4444]/30 text-[#DC2626] text-[0.82rem] shrink-0">
+      <div class="flex items-center gap-2 py-2.5 px-3 rounded-lg mt-3 bg-sx-red/8 border border-sx-red/30 text-sx-red text-[0.82rem] shrink-0">
         <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
         <span>{{ comparisonError() }}</span>
       </div>
       }
 
-      <button class="w-full py-3.5 px-4 mt-5 bg-[#227CFF] text-white border-none rounded-lg text-[0.95rem] font-bold cursor-pointer transition-colors shrink-0 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:bg-[#1A6FE8]"
+      <button class="w-full py-3.5 px-4 mt-5 bg-sx-primary text-white border-none rounded-lg text-[0.95rem] font-semibold cursor-pointer transition-colors shrink-0 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:bg-sx-primary-btn"
         [disabled]="comparisonLoading()" (click)="submitInvoice()">
         @if (comparisonLoading()) {
         <app-basiko-loader [size]="18" [onColor]="true" />
@@ -86,8 +86,8 @@
   <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 p-4" (click)="closeResultModal()">
     <div class="bg-white rounded-lg p-6 w-[min(94vw,640px)] flex flex-col" (click)="$event.stopPropagation()">
       <div class="flex items-start justify-between mb-4">
-        <h2 class="text-lg font-bold text-[#0F172A] m-0">Resultado de la comparativa</h2>
-        <button class="w-8 h-8 rounded-lg border border-black/10 bg-transparent text-[#94A3B8] flex items-center justify-center cursor-pointer transition-all shrink-0 hover:bg-red-50 hover:text-red-500 hover:border-red-500"
+        <h2 class="text-lg font-semibold text-sx-text m-0">Resultado de la comparativa</h2>
+        <button class="w-8 h-8 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all shrink-0 hover:bg-red-50 hover:text-red-500 hover:border-red-500"
           (click)="closeResultModal()">
           <app-icon name="x-mark" svgClass="w-4 h-4" />
         </button>
@@ -95,15 +95,15 @@
 
       @if (comparison(); as c) {
       <div class="grid grid-cols-2 gap-5 mb-5 max-[560px]:grid-cols-1">
-        <div class="bg-white border-[1.5px] border-black/10 rounded-lg p-5 flex flex-col gap-1.5">
-          <span class="text-xs font-semibold uppercase tracking-wide text-[#94A3B8]">Consumo actual</span>
-          <span class="text-[0.85rem] font-semibold text-[#475569]">{{ c.currentProviderName ?? 'Compañía actual' }}</span>
-          <span class="text-2xl font-extrabold text-[#0F172A]">{{ c.currentTotal | number:'1.2-2' }} €</span>
+        <div class="bg-white border border-sx-border rounded-2xl p-5 flex flex-col gap-1.5">
+          <span class="text-xs font-semibold uppercase tracking-wide text-sx-text-3">Consumo actual</span>
+          <span class="text-[0.85rem] font-semibold text-sx-text-2">{{ c.currentProviderName ?? 'Compañía actual' }}</span>
+          <span class="text-2xl font-semibold text-sx-text">{{ c.currentTotal | number:'1.2-2' }} €</span>
         </div>
-        <div class="bg-[#EAF2FF] border-[1.5px] border-[#227CFF] rounded-lg p-5 flex flex-col gap-1.5">
-          <span class="text-xs font-semibold uppercase tracking-wide text-[#94A3B8]">Con Basiko</span>
-          <span class="text-[0.85rem] font-semibold text-[#475569]">{{ c.bestTariffName }}</span>
-          <span class="text-2xl font-extrabold text-[#0F172A]">{{ c.estimatedTotal | number:'1.2-2' }} €</span>
+        <div class="bg-sx-primary-bg border border-sx-primary rounded-lg p-5 flex flex-col gap-1.5">
+          <span class="text-xs font-semibold uppercase tracking-wide text-sx-text-3">Con Basiko</span>
+          <span class="text-[0.85rem] font-semibold text-sx-text-2">{{ c.bestTariffName }}</span>
+          <span class="text-2xl font-semibold text-sx-text">{{ c.estimatedTotal | number:'1.2-2' }} €</span>
         </div>
       </div>
 
@@ -117,13 +117,13 @@
         }
       </div>
       } @else {
-      <div class="flex items-center gap-2 py-3 px-3.5 rounded-lg mb-5 bg-[#EF4444]/8 border border-[#EF4444]/30 text-[#DC2626] text-[0.85rem]">
+      <div class="flex items-center gap-2 py-3 px-3.5 rounded-lg mb-5 bg-sx-red/8 border border-sx-red/30 text-sx-red text-[0.85rem]">
         <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
         <span>No encontramos una tarifa Basiko equivalente para esta factura.</span>
       </div>
       }
 
-      <button class="bg-transparent border-[1.5px] border-black/12 rounded-lg py-3.5 px-4 w-full text-[0.9rem] font-semibold text-[#475569] cursor-pointer transition-all hover:border-[#227CFF] hover:text-[#227CFF] hover:bg-[#EAF2FF]"
+      <button class="bg-transparent border border-sx-border rounded-xl py-3.5 px-4 w-full text-[0.9rem] font-semibold text-sx-text-2 cursor-pointer transition-all hover:border-sx-primary hover:text-sx-primary hover:bg-sx-primary-bg"
         (click)="changeInvoice()">Cambiar factura</button>
     </div>
   </div>

@@ -3,14 +3,14 @@
   <div class="flex flex-col gap-5">
 
     <div class="flex flex-col gap-1.5">
-      <label class="text-[0.72rem] font-bold uppercase tracking-wide text-sx-text-3">Producto</label>
+      <label class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Producto</label>
       <p-select [options]="productOpts" [ngModel]="producto()" (ngModelChange)="producto.set($event)"
         optionLabel="label" optionValue="value" [appendTo]="'body'" class="w-full" />
     </div>
 
     @if (isIndexedSelected()) {
     <div class="flex flex-col gap-1.5">
-      <label class="text-[0.72rem] font-bold uppercase tracking-wide text-sx-text-3">Precio medio OMIE <span class="font-normal normal-case text-sx-text-3">(€/MWh)</span></label>
+      <label class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Precio medio OMIE <span class="font-normal normal-case text-sx-text-3">(€/MWh)</span></label>
       <input pInputText type="number" [ngModel]="precioMedio()" (ngModelChange)="precioMedio.set($event)" min="0" class="w-full" />
     </div>
     }
@@ -19,13 +19,13 @@
     <div class="grid grid-cols-2 gap-4">
       <div class="border border-sx-border rounded-lg p-4 flex flex-col gap-1">
         <span class="text-[0.8rem] text-sx-text-2">Comisión comercial</span>
-        <strong class="text-[1.4rem] font-extrabold text-sx-text">{{ r.comision | number:'1.0-2' }}€</strong>
+        <strong class="text-[1.4rem] font-semibold text-sx-text">{{ r.comision | number:'1.0-2' }}€</strong>
       </div>
       <div [class]="ahorroCardClasses(r.ahorroEstudio < 0)">
         <span class="text-[0.8rem] text-sx-text-2">Ahorro cliente</span>
-        <strong class="text-[1.4rem] font-extrabold text-sx-text">{{ r.ahorroEstudio | number:'1.0-2' }}€ al
+        <strong class="text-[1.4rem] font-semibold text-sx-text">{{ r.ahorroEstudio | number:'1.0-2' }}€ al
           mes</strong>
-        <span class="text-[0.85rem] font-bold text-sx-text">{{ r.ahorroXAnio | number:'1.0-2' }}€ al año</span>
+        <span class="text-[0.85rem] font-semibold text-sx-text">{{ r.ahorroXAnio | number:'1.0-2' }}€ al año</span>
         <span [class]="ahorroPercentClasses(r.ahorroEstudio < 0)">{{ r.ahorroEstudio >= 0 ? '+' : '' }}{{ r.ahorroPorcent | number:'1.2-2' }}% de
           ahorro</span>
       </div>
@@ -33,7 +33,7 @@
 
     <div class="border border-sx-border rounded-lg overflow-hidden">
       <button
-        class="w-full flex justify-between items-center py-3.5 px-4 bg-sx-surface-2 border-none cursor-pointer text-[0.9rem] font-bold text-sx-text"
+        class="w-full flex justify-between items-center py-3.5 px-4 bg-sx-surface-2 border-none cursor-pointer text-[0.9rem] font-semibold text-sx-text"
         (click)="showPrices.set(!showPrices())">
         <span><app-icon name="bolt" svgClass="w-4 h-4 text-sx-primary mr-1.5" /> Precios ofertados</span>
         <app-icon [name]="showPrices() ? 'minus' : 'plus'" svgClass="w-3.5 h-3.5" />

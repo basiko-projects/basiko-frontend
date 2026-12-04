@@ -97,11 +97,11 @@ export class DataTableComponent {
   }
 
   pgBtnClasses(active: boolean): string {
-    const base = 'w-[25.32px] h-[25.26px] rounded border text-xs font-medium cursor-pointer inline-flex items-center justify-center p-0 transition-all shrink-0 disabled:opacity-[0.28] disabled:cursor-not-allowed';
+    const base = 'min-w-7 h-7 px-1 rounded-full border-none text-xs font-medium cursor-pointer inline-flex items-center justify-center transition-[background-color,color,transform] duration-200 shrink-0 active:scale-95 disabled:opacity-[0.28] disabled:cursor-not-allowed';
     return active
-      ? `${base} bg-[#227CFF] border-[#227CFF] text-white font-bold`
-      : `${base} border-[#EEEEEE] bg-[#F5F5F5] text-[#404B52] enabled:hover:border-[#227CFF] enabled:hover:text-[#227CFF]`;
+      ? `${base} bg-sx-primary text-white shadow-[0_6px_16px_-6px_var(--sx-primary-glow)]`
+      : `${base} bg-transparent text-sx-text-2 enabled:hover:bg-[rgba(10,20,40,0.06)] enabled:hover:text-sx-text`;
   }
 
-  readonly pgNavClasses = 'w-[26.33px] h-[25.26px] rounded border border-[#EEEEEE] bg-[#F5F5F5] text-[#404B52] text-xs font-medium cursor-pointer inline-flex items-center justify-center p-0 transition-all shrink-0 disabled:opacity-[0.28] disabled:cursor-not-allowed enabled:hover:border-[#227CFF] enabled:hover:text-[#227CFF]';
+  readonly pgNavClasses = 'w-[26.33px] h-[25.26px] rounded border border-sx-border bg-sx-surface-2 text-sx-text text-xs font-medium cursor-pointer inline-flex items-center justify-center p-0 transition-all shrink-0 disabled:opacity-[0.28] disabled:cursor-not-allowed enabled:hover:border-sx-primary enabled:hover:text-sx-primary';
 }

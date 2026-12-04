@@ -49,10 +49,8 @@ export class ProductSelectStep implements OnChanges {
   }
 
   cardClasses(selected: boolean): string {
-    const base = 'text-left flex flex-col gap-3 p-5 rounded-lg border-[1.5px] bg-white cursor-pointer transition-all';
-    return selected
-      ? `${base} border-[#227CFF] shadow-[0_0_0_3px_rgba(34,124,255,0.10)]`
-      : `${base} border-black/10 hover:border-[#227CFF] hover:shadow-[0_0_0_3px_rgba(34,124,255,0.10)] hover:-translate-y-0.5`;
+    const base = 'sx-choice gap-3 p-5! rounded-2xl!';
+    return selected ? `${base} is-selected` : base;
   }
 
   confirm() {

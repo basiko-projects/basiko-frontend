@@ -28,7 +28,7 @@
 <!-- Filter popovers -->
 <p-popover #rolPop>
   <div class="flex flex-col gap-2.5 p-1 min-w-50">
-    <span class="text-[0.72rem] font-bold uppercase tracking-wide text-sx-text-3">Rol</span>
+    <span class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Rol</span>
     <p-select [options]="roleOpts" [(ngModel)]="filterRole" optionLabel="label" optionValue="value" placeholder="Todos"
       [showClear]="true" (onChange)="search(); rolPop.hide()" />
   </div>
@@ -36,7 +36,7 @@
 
 <p-popover #estadoPop>
   <div class="flex flex-col gap-2.5 p-1 min-w-50">
-    <span class="text-[0.72rem] font-bold uppercase tracking-wide text-sx-text-3">Estado</span>
+    <span class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Estado</span>
     <p-select [options]="activeOpts" [(ngModel)]="filterActive" optionLabel="label" optionValue="value"
       placeholder="Todos" [showClear]="true" (onChange)="search(); estadoPop.hide()" />
   </div>
@@ -44,7 +44,7 @@
 
 <p-popover #verificadoPop>
   <div class="flex flex-col gap-2.5 p-1 min-w-50">
-    <span class="text-[0.72rem] font-bold uppercase tracking-wide text-sx-text-3">Verificación</span>
+    <span class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Verificación</span>
     <p-select [options]="verifiedOpts" [(ngModel)]="filterVerified" optionLabel="label" optionValue="value"
       placeholder="Todos" [showClear]="true" (onChange)="search(); verificadoPop.hide()" />
   </div>

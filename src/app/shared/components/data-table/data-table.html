@@ -3,15 +3,15 @@
   <!-- Header: title + search + sort -->
   <div class="flex items-start justify-between gap-4 mb-6 flex-wrap">
     <div>
-      <h2 class="text-[1.6rem] font-extrabold tracking-[-0.02em] text-sx-text mb-0.5">{{ title }}</h2>
-      @if (subtitle) { <p class="text-[0.83rem] text-sx-text-3 m-0">{{ subtitle }}</p> }
+      <h2 class="text-[clamp(1.75rem,3vw,2.25rem)] font-semibold tracking-[-0.04em] leading-[1.1] text-sx-text mb-1.5">{{ title }}</h2>
+      @if (subtitle) { <p class="text-[0.94rem] text-sx-text-2 m-0">{{ subtitle }}</p> }
     </div>
     <div class="flex items-center gap-3 shrink-0">
       @if (searchable) {
       <label
-        class="flex items-center gap-[0.45rem] bg-sx-surface border border-sx-border-2 rounded-lg py-[0.45rem] px-3.5 cursor-text">
+        class="flex items-center gap-2 h-10 bg-(--sx-raised) rounded-full px-4 cursor-text shadow-[inset_0_0_0_1px_var(--sx-border)] transition-shadow duration-400 ease-(--ease-out) focus-within:bg-white focus-within:shadow-[inset_0_0_0_1px_var(--sx-primary-line),0_0_0_4px_var(--sx-primary-bg)]">
         <app-icon name="magnifying-glass" svgClass="w-3.5 h-3.5 text-sx-text-3" />
-        <input type="text" placeholder="Buscar..."
+        <input type="text" placeholder="Buscar…"
           class="border-none outline-none bg-transparent text-[0.83rem] text-sx-text w-42.5 placeholder:text-sx-text-3"
           [(ngModel)]="searchValue" (input)="onSearch()" />
       </label>
@@ -19,11 +19,11 @@
       <ng-content select="[dtActions]"></ng-content>
       @if (sortOptions.length) {
       <div
-        class="flex items-center gap-2 text-[0.83rem] cursor-pointer bg-sx-surface border border-sx-border-2 rounded-lg py-[0.45rem] px-3.5">
+        class="flex items-center gap-2 h-10 text-[0.83rem] cursor-pointer bg-(--sx-raised) rounded-full px-4 shadow-[inset_0_0_0_1px_var(--sx-border)]">
         <app-icon name="calendar" svgClass="w-3.5 h-3.5 text-sx-text-3" />
         <span class="text-sx-text-3 whitespace-nowrap">Ordenar por:</span>
         <select
-          class="border-none outline-none bg-transparent text-[0.83rem] font-bold text-sx-text cursor-pointer appearance-none"
+          class="border-none outline-none bg-transparent text-[0.83rem] font-medium text-sx-text cursor-pointer appearance-none"
           [(ngModel)]="sortValue" (change)="onSort()">
           @for (o of sortOptions; track o.value) {
           <option [value]="o.value">{{ o.label }}</option>
@@ -37,13 +37,13 @@
 
   <!-- Table card -->
   <div
-    class="bg-sx-surface border border-sx-border rounded-lg overflow-hidden shadow-[0_10px_60px_0_rgba(226,236,249,0.50)]">
+    class="bg-sx-surface rounded-2xl overflow-hidden shadow-[inset_0_0_0_1px_var(--sx-border),0_24px_60px_-30px_rgba(10,20,40,0.14)]">
     <div class="overflow-auto max-h-[70vh]">
       <table class="dt-table w-full border-collapse min-w-140">
         <thead>
           <tr>
             @for (col of columns; track col.key; let isFirst = $first, isLast = $last) {
-            <th class="sticky top-0 z-10 bg-sx-surface text-sm font-medium text-sx-text-3 text-left whitespace-nowrap border-b border-sx-border"
+            <th class="sticky top-0 z-10 bg-sx-surface text-[0.7rem] font-medium uppercase tracking-[0.06em] text-sx-text-3 text-left whitespace-nowrap border-b border-sx-border"
               [class.sx-sticky-col]="isFirst && stickyFirstColumn" [style.textAlign]="col.align ?? 'left'"
               [style.width]="col.width ?? 'auto'" [style.paddingTop]="'0.85rem'" [style.paddingBottom]="'0.85rem'"
               [style.paddingLeft]="isFirst ? '3rem' : '1.5rem'" [style.paddingRight]="isLast ? '3rem' : '1.5rem'">
@@ -66,8 +66,8 @@
           @for (i of skeletonRows; track i) {
           <tr class="transition-colors hover:bg-black/[0.018]">
             @for (col of columns; track col.key; let isFirst = $first) {
-            <td class="text-sm font-medium text-[#292D32]" [class.sx-sticky-col]="isFirst && stickyFirstColumn">
-              <div class="h-3.25 rounded w-3/4 bg-[linear-gradient(90deg,var(--sx-surface-2)_25%,rgba(0,0,0,0.05)_50%,var(--sx-surface-2)_75%)] bg-size-[200%_100%] animate-[dt-shimmer_1.5s_ease_infinite]"></div>
+            <td class="text-sm font-medium text-sx-text" [class.sx-sticky-col]="isFirst && stickyFirstColumn">
+              <div class="sx-skeleton h-3.25 w-3/4"></div>
             </td>
             }
           </tr>
@@ -76,14 +76,14 @@
           <tr class="transition-colors hover:bg-black/[0.018]">
             <td [attr.colspan]="columns.length" class="text-center">
               <div class="flex flex-col items-center gap-2.5 py-12 px-4 text-sx-text-3">
-                <app-icon name="inbox" svgClass="w-7 h-7" />
-                <span class="text-[0.855rem]">{{ emptyMessage }}</span>
+                <span class="w-12 h-12 rounded-2xl grid place-items-center bg-sx-surface-2 -mb-0.5"><app-icon name="inbox" svgClass="w-5 h-5" /></span>
+                <span class="text-[0.9rem] text-sx-text-2">{{ emptyMessage }}</span>
               </div>
             </td>
           </tr>
           } @else {
-          @for (row of rows; track $index; let isLast = $last) {
-          <tr class="transition-colors hover:bg-black/[0.018]">
+          @for (row of rows; track $index; let isLast = $last, i = $index) {
+          <tr class="dt-row transition-colors duration-200 hover:bg-(--sx-raised)" [style.--dt-i]="i < 12 ? i : 12">
             <ng-container [ngTemplateOutlet]="rowTemplate"
               [ngTemplateOutletContext]="{ $implicit: row, isLast: isLast }" />
           </tr>
@@ -94,16 +94,16 @@
     </div>
 
     <!-- Footer: info | page-size (centered) | pagination -->
-    <div class="flex items-center py-4 px-12 border-t border-[#EEEEEE] gap-3">
+    <div class="flex items-center py-4 px-12 border-t border-sx-border gap-3">
       <span class="flex-1 text-[0.78rem] text-sx-text-3 whitespace-nowrap">
         Mostrando datos del <strong class="text-sx-text-2">{{ fromCount }}</strong> al <strong class="text-sx-text-2">{{
           toCount }}</strong>
         de <strong class="text-sx-text-2">{{ formatCount(total) }}</strong> {{ total === 1 ? 'registro' : 'registros' }}
       </span>
-      <div class="flex items-center gap-1.5 text-xs text-[#404B52]">
+      <div class="flex items-center gap-1.5 text-xs text-sx-text">
         <span class="whitespace-nowrap">Mostrar</span>
         <select
-          class="h-[25.26px] px-2 border border-[#EEEEEE] rounded text-[#404B52] bg-[#F5F5F5] text-xs cursor-pointer outline-none hover:border-[#227CFF]"
+          class="h-7 px-2 border border-sx-border rounded-lg text-sx-text bg-white text-xs cursor-pointer outline-none transition-colors hover:border-sx-border-2"
           [(ngModel)]="pageSizeValue" (change)="onPageSizeChange()">
           @for (opt of pageSizeOptions; track opt) {
           <option [value]="opt">{{ opt }}</option>
@@ -113,13 +113,13 @@
       </div>
       <div class="flex-1 flex items-center justify-end gap-[0.3rem]">
         @if (totalPages > 1) {
-        <div class="flex items-center gap-1.5 text-xs text-[#404B52] mr-1.5">
+        <div class="flex items-center gap-1.5 text-xs text-sx-text mr-1.5">
           <span class="whitespace-nowrap">Ir a</span>
           <input type="number" min="1" [max]="totalPages" [(ngModel)]="goToPageValue"
             (keydown.enter)="onGoToPage()" placeholder="Pág."
-            class="w-13 h-[25.26px] px-1.5 border border-[#EEEEEE] rounded text-[#404B52] bg-[#F5F5F5] text-xs outline-none text-center hover:border-[#227CFF] focus:border-[#227CFF]" />
+            class="w-13 h-7 px-1.5 border border-sx-border rounded-lg text-sx-text bg-white text-xs outline-none text-center transition-colors hover:border-sx-border-2 focus:border-sx-primary-line" />
           <button type="button"
-            class="h-[25.26px] px-2.5 rounded border border-[#EEEEEE] bg-[#F5F5F5] text-[#404B52] text-xs font-medium cursor-pointer inline-flex items-center justify-center transition-all shrink-0 disabled:opacity-[0.28] disabled:cursor-not-allowed enabled:hover:border-[#227CFF] enabled:hover:text-[#227CFF]"
+            class="h-[25.26px] px-2.5 rounded border border-sx-border bg-sx-surface-2 text-sx-text text-xs font-medium cursor-pointer inline-flex items-center justify-center transition-all shrink-0 disabled:opacity-[0.28] disabled:cursor-not-allowed enabled:hover:border-sx-primary enabled:hover:text-sx-primary"
             (click)="onGoToPage()" [disabled]="!goToPageValue">Ir</button>
         </div>
         }
