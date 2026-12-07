@@ -50,9 +50,9 @@ export class ComparatorComponent implements OnDestroy {
 
   /** Internet bloqueado por lo pronto, igual que en el alta de suministro — solo hay tarifas de luz y gas */
   supplyOptions: SupplyOption[] = [
-    { id: 'electricity', label: 'Comparar luz',      description: 'Compara una factura de luz con nuestras tarifas',      icon: 'bolt',   available: true  },
-    { id: 'gas',         label: 'Comparar gas',       description: 'Compara una factura de gas con nuestras tarifas',      icon: 'cloud',  available: true  },
-    { id: null,          label: 'Comparar internet',  description: 'Compara una factura de internet con nuestras tarifas', icon: 'wifi',   available: false },
+    { id: 'electricity', label: 'Comparar factura de luz', description: 'Compara una factura de luz con nuestras tarifas',      icon: 'bolt',   available: true  },
+    { id: 'gas',         label: 'Comparar factura de gas', description: 'Compara una factura de gas con nuestras tarifas',      icon: 'cloud',  available: true  },
+    { id: null,          label: 'Comparar factura de internet', description: 'Compara una factura de internet con nuestras tarifas', icon: 'wifi',   available: false },
   ];
 
   /** Abre el modal de "Sube la factura" apenas se elige el tipo — nunca se abandona esta pantalla, todo pasa en modales */

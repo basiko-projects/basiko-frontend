@@ -1,62 +1,30 @@
-<div class="pb-12 font-sans">
-
-  @if (status() === 'idle' && !registering()) {
-
-  <!-- ─── STEP 1: tipo de suministro ─── -->
-  <div class="relative mb-10 max-w-180">
-    <span class="sx-eyebrow">Nuevo suministro</span>
-    <h1 class="mt-3 text-[clamp(1.9rem,3.2vw,2.6rem)] font-semibold text-sx-text m-0 tracking-[-0.045em] leading-[1.05]">¿Qué suministro quieres dar de alta?</h1>
-    <p class="mt-3 text-[1.0625rem] text-sx-text-2 m-0 leading-normal">Elige el tipo y te guiamos paso a paso. Con la factura, nuestra IA rellena casi todo por ti.</p>
+<ng-template #wzActions>
+  <div class="flex items-center gap-1.5 shrink-0">
+    @if (!wizardClosable() && wizardView() !== 'invoice') {
+    <button class="sx-btn sx-btn--ghost h-8.5! px-3! text-[0.82rem]!" (click)="goBack()">
+      <app-icon name="arrow-left" svgClass="w-3.5 h-3.5" /> Volver
+    </button>
+    }
+    <button class="sx-icon-btn" [disabled]="comparisonLoading()" (click)="requestCancel()"
+      [attr.aria-label]="wizardClosable() ? 'Cerrar' : 'Cancelar alta'" [attr.title]="wizardClosable() ? 'Cerrar' : 'Cancelar alta'">
+      <app-icon name="x-mark" svgClass="w-4 h-4" />
+    </button>
   </div>
+</ng-template>
 
-  <app-supply-type-step [options]="supplyOptions" (select)="selectSupply($event)" />
+<ng-template #wzChip>
+  <span class="inline-flex items-center gap-1.5 h-6.5 pl-1.5 pr-2.5 rounded-full bg-sx-primary-bg text-sx-primary-text text-[0.75rem] font-medium shadow-[inset_0_0_0_1px_var(--sx-primary-line)] shrink-0">
+    <span class="w-4 h-4 rounded-full bg-sx-primary grid place-items-center">
+      <app-icon [name]="selectedSupply() === 'gas' ? 'fire' : 'bolt'" svgClass="w-2.5 h-2.5 text-white" />
+    </span>
+    {{ supplyLabel() }}
+  </span>
+</ng-template>
 
-  <!-- ─── Asistente de alta: un solo panel; cambia el contenido de cada paso con transición ─── -->
-  @if (wizardView(); as view) {
-  <div class="sx-overlay" (click)="wizardClosable() && !cancelConfirm() && closeWizard()">
-    <div class="sx-modal w-[94vw]" [style.max-width]="wizardWidth()" role="dialog" aria-modal="true" aria-labelledby="wizard-title"
-      (click)="$event.stopPropagation()">
-
-      <!-- Cabecera fija: tipo de suministro, etapa y progreso -->
-      <div class="shrink-0 px-7 pt-6 pb-5 border-b border-sx-border">
-        <div class="flex items-center justify-between gap-4 mb-4">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="inline-flex items-center gap-1.5 h-6.5 pl-1.5 pr-2.5 rounded-full bg-sx-primary-bg text-sx-primary-text text-[0.75rem] font-medium shadow-[inset_0_0_0_1px_var(--sx-primary-line)]">
-              <span class="w-4 h-4 rounded-full bg-sx-primary grid place-items-center">
-                <app-icon [name]="selectedSupply() === 'gas' ? 'fire' : 'bolt'" svgClass="w-2.5 h-2.5 text-white" />
-              </span>
-              {{ supplyLabel() }}
-            </span>
-            <span class="text-[0.78rem] text-sx-text-3 whitespace-nowrap">Paso {{ wizardStage() + 1 }} de {{ stages.length }}</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            @if (!wizardClosable() && view !== 'invoice') {
-            <button class="sx-btn sx-btn--ghost h-8.5! px-3! text-[0.82rem]!" (click)="goBack()">
-              <app-icon name="arrow-left" svgClass="w-3.5 h-3.5" /> Volver
-            </button>
-            }
-            <button class="sx-icon-btn" [disabled]="comparisonLoading()" (click)="requestCancel()"
-              [attr.aria-label]="wizardClosable() ? 'Cerrar' : 'Cancelar alta'" [attr.title]="wizardClosable() ? 'Cerrar' : 'Cancelar alta'">
-              <app-icon name="x-mark" svgClass="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        <!-- Barra de progreso por etapas -->
-        <ol class="grid gap-1.5 m-0 p-0 list-none" [style.grid-template-columns]="'repeat(' + stages.length + ', 1fr)'">
-          @for (s of stages; track s; let i = $index) {
-          <li class="min-w-0">
-            <span class="wizard-seg" [class.is-done]="i < wizardStage()" [class.is-current]="i === wizardStage()"></span>
-            <span class="block mt-1.5 text-[0.7rem] truncate transition-colors duration-300"
-              [class]="i <= wizardStage() ? 'text-sx-text font-medium' : 'text-sx-text-3'">{{ s }}</span>
-          </li>
-          }
-        </ol>
-      </div>
-
+<ng-template #wzBody>
       <!-- Contenido del paso: se recrea al cambiar de pantalla para lanzar la transición -->
       @for (m of [wizardMotion()]; track m.view) {
-      <div class="wizard-body flex-1 min-h-0 overflow-y-auto px-7 pt-6 pb-7"
+      <div class="wizard-body flex-1 min-h-0 overflow-y-auto px-7 pt-6 pb-7" pt-8!
         [class.sx-step-fwd]="m.dir === 'fwd'" [class.sx-step-back]="m.dir === 'back'">
 
         @switch (m.view) {
@@ -66,7 +34,7 @@
         <h2 id="wizard-title" class="wizard-title">¿Cómo quieres dar el alta?</h2>
         <p class="wizard-lead">Elige cómo vas a completar los datos del suministro.</p>
 
-        <div class="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 mb-6 sx-stagger">
+        <div class="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 mb-2 sx-stagger">
           <button type="button" [class]="modeCardClasses(pendingAltaMode() === 'automatica')" (click)="pendingAltaMode.set('automatica')">
             <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             <span class="inline-flex items-center gap-1 h-5.5 px-2 mb-3 rounded-full bg-sx-primary text-white text-[0.68rem] font-medium">
@@ -74,7 +42,7 @@
             </span>
             <p class="text-[1.15rem] font-semibold text-sx-text m-0 leading-[1.2] tracking-[-0.025em]">Carga <span class="text-sx-primary-text">automatizada</span></p>
             <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">Sube la factura y nuestra IA escribirá la mayoría de datos por ti.</p>
-            <div class="w-full mt-auto rounded-xl overflow-hidden">
+            <div class="wz-mode-img w-full mt-auto rounded-xl overflow-hidden">
               <img src="/image_auto.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
             </div>
           </button>
@@ -83,15 +51,17 @@
             <span class="h-5.5 mb-3"></span>
             <p class="text-[1.15rem] font-semibold text-sx-text m-0 leading-[1.2] tracking-[-0.025em]">Carga <span class="text-sx-primary-text">manual</span></p>
             <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">Controlas cada dato que introduces. Algo más lento, pero más seguro.</p>
-            <div class="w-full mt-auto rounded-xl overflow-hidden">
+            <div class="wz-mode-img w-full mt-auto rounded-xl overflow-hidden">
               <img src="/image_manual.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
             </div>
           </button>
         </div>
 
-        <button type="button" class="sx-btn w-full group" [disabled]="!pendingAltaMode()" (click)="confirmAltaMode()">
-          Continuar <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-enabled:group-hover:translate-x-1" />
-        </button>
+        <div class="wizard-foot">
+          <button type="button" class="sx-btn w-full group" [disabled]="!pendingAltaMode()" (click)="confirmAltaMode()">
+            Continuar <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-enabled:group-hover:translate-x-1" />
+          </button>
+        </div>
         }
 
         <!-- ── Factura (OCR) ── -->
@@ -157,58 +127,50 @@
         </button>
         }
 
-        <!-- ── ¿Tiene suministro activo? ── -->
+        <!-- ── Titularidad + ¿hay suministro hoy? (una sola pantalla) ── -->
         @case ('active') {
-        <h2 id="wizard-title" class="wizard-title">¿Este punto ya tiene suministro de {{ supplyLabel().toLowerCase() }}?</h2>
-        <p class="wizard-lead">Así sabemos si es un cambio de compañía o un alta nueva.</p>
+        @let light = hasLightNow();
+        @let svc = supplyLabel().toLowerCase();
 
-        <div class="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 mb-6 sx-stagger">
-          <button type="button" [class]="modeCardClasses(pendingHasActiveSupply() === true)" (click)="pendingHasActiveSupply.set(true)">
-            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="w-10 h-10 rounded-xl grid place-items-center bg-sx-primary-bg text-sx-primary-text mb-5"><app-icon name="arrow-path" svgClass="w-5 h-5" /></span>
-            <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em]"><span class="text-sx-primary-text">Sí</span>, ya tiene suministro</p>
-            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 leading-normal">El punto ya tiene contratado este servicio con otra compañía.</p>
-          </button>
-          <button type="button" [class]="modeCardClasses(pendingHasActiveSupply() === false)" (click)="pendingHasActiveSupply.set(false)">
-            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="w-10 h-10 rounded-xl grid place-items-center bg-sx-primary-bg text-sx-primary-text mb-5"><app-icon name="plus-circle" svgClass="w-5 h-5" /></span>
-            <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em]"><span class="text-sx-primary-text">No</span>, es un alta nueva</p>
-            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 leading-normal">El punto no tiene hoy este servicio con ninguna compañía.</p>
-          </button>
-        </div>
+        <!-- Las dos tarjetas de titularidad (comunes a las tres versiones) -->
+        <ng-template #ownCards let-off="off">
+          <div class="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 sx-stagger transition-opacity duration-300" [class.own-off]="off">
+            <button type="button" [class]="modeCardClasses(!off && pendingOwnership() === 'with-change')" [disabled]="off" (click)="pendingOwnership.set('with-change')">
+              <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em] pr-8"><span class="text-sx-primary-text">Con</span> cambio de titular</p>
+              <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">El nuevo titular es una persona distinta a la que figura en la factura actual.</p>
+              <div class="w-full mt-auto rounded-xl overflow-hidden"><img src="/image_cct.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" /></div>
+            </button>
+            <button type="button" [class]="modeCardClasses(!off && pendingOwnership() === 'without-change')" [disabled]="off" (click)="pendingOwnership.set('without-change')">
+              <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em] pr-8"><span class="text-sx-primary-text">Sin</span> cambio de titular</p>
+              <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">El titular sigue siendo la misma persona que ya figura en la factura.</p>
+              <div class="w-full mt-auto rounded-xl overflow-hidden"><img src="/image_sct.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" /></div>
+            </button>
+          </div>
+        </ng-template>
 
-        <button type="button" class="sx-btn w-full group" [disabled]="pendingHasActiveSupply() === null" (click)="confirmHasActiveSupply()">
-          Continuar <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-enabled:group-hover:translate-x-1" />
-        </button>
-        }
+        <ng-template #ownContinue>
+          <div class="wizard-foot">
+            <button type="button" class="sx-btn w-full group" [disabled]="light && !pendingOwnership()" (click)="confirmOwnershipStep()">
+              Continuar <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-enabled:group-hover:translate-x-1" />
+            </button>
+          </div>
+        </ng-template>
 
-        <!-- ── Titularidad ── -->
-        @case ('ownership') {
         <h2 id="wizard-title" class="wizard-title">¿Con o sin cambio de titular?</h2>
+
         <p class="wizard-lead">Indica si el contrato pasa a nombre de otra persona.</p>
-
-        <div class="grid grid-cols-2 gap-4 max-[560px]:grid-cols-1 mb-6 sx-stagger">
-          <button type="button" [class]="modeCardClasses(pendingOwnership() === 'with-change')" (click)="pendingOwnership.set('with-change')">
-            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em] pr-8"><span class="text-sx-primary-text">Con</span> cambio de titular</p>
-            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">El nuevo titular es una persona distinta a la que figura en la factura actual.</p>
-            <div class="w-full mt-auto rounded-xl overflow-hidden">
-              <img src="/image_cct.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
-            </div>
-          </button>
-          <button type="button" [class]="modeCardClasses(pendingOwnership() === 'without-change')" (click)="pendingOwnership.set('without-change')">
-            <span class="sx-choice__check"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <p class="text-[1.1rem] font-semibold text-sx-text m-0 leading-[1.25] tracking-[-0.025em] pr-8"><span class="text-sx-primary-text">Sin</span> cambio de titular</p>
-            <p class="text-[0.84rem] text-sx-text-2 m-0 mt-2 mb-4 leading-normal">El titular sigue siendo la misma persona que ya figura en la factura.</p>
-            <div class="w-full mt-auto rounded-xl overflow-hidden">
-              <img src="/image_sct.webp" alt="" draggable="false" class="w-full h-auto block pointer-events-none select-none" />
-            </div>
-          </button>
-        </div>
-
-        <button type="button" class="sx-btn w-full group" [disabled]="!pendingOwnership()" (click)="confirmOwnership()">
-          Continuar <app-icon name="arrow-right" svgClass="w-4 h-4 transition-transform duration-400 ease-(--ease-out) group-enabled:group-hover:translate-x-1" />
-        </button>
+        <ng-container *ngTemplateOutlet="ownCards; context: { off: !light }" />
+        <label class="own-check mt-4" [class.is-off]="!light">
+          <input type="checkbox" [checked]="light" (change)="setLightNow($any($event.target).checked)" />
+          <span class="own-check-box"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="flex flex-col gap-0.5">
+            <span class="text-[0.9rem] font-semibold text-sx-text">¿Hay {{ svc }} actualmente en el punto de suministro?</span>
+            <span class="text-[0.78rem] text-sx-text-2">@if (light) { Desmárcalo si el punto no tiene {{ svc }} con ninguna compañía. } @else { Será un alta nueva: no hay titular anterior, así que no hace falta elegir. }</span>
+          </span>
+        </label>
+        <ng-container *ngTemplateOutlet="ownContinue" />
         }
 
         <!-- ── Datos del titular ── -->
@@ -327,6 +289,55 @@
         }
       </div>
       }
+
+</ng-template>
+
+<div class="pb-12 font-sans">
+
+  @if (status() === 'idle' && !registering()) {
+
+  <!-- ─── STEP 1: tipo de suministro ─── -->
+  <div class="relative mb-10 max-w-180">
+    <span class="sx-eyebrow">Nuevo suministro</span>
+    <h1 class="mt-3 text-[clamp(1.9rem,3.2vw,2.6rem)] font-semibold text-sx-text m-0 tracking-[-0.045em] leading-[1.05]">¿Qué suministro quieres dar de alta?</h1>
+    <p class="mt-3 text-[1.0625rem] text-sx-text-2 m-0 leading-normal">Elige el tipo y te guiamos paso a paso. Con la factura, nuestra IA rellena casi todo por ti.</p>
+  </div>
+
+  <app-supply-type-step [options]="supplyOptions" (select)="selectSupply($event)" />
+
+  <!-- ─── Asistente de alta: un solo panel; cambia el contenido de cada paso con transición ─── -->
+  @if (wizardView(); as view) {
+  <div class="sx-overlay" (click)="wizardClosable() && !cancelConfirm() && closeWizard()">
+    <div class="sx-modal w-[94vw]" [style.max-width]="wizardWidth()" role="dialog" aria-modal="true" aria-labelledby="wizard-title"
+      (click)="$event.stopPropagation()">
+
+      <!-- Pasos en una columna a la izquierda: número de paso grande, progreso y lista -->
+      <div class="flex flex-1 min-h-0">
+        <aside class="wz-aside wz-aside--tint">
+          <ng-container *ngTemplateOutlet="wzChip" />
+          <div class="flex flex-col">
+            <span class="wz-big">{{ pad(wizardStage() + 1) }}<small>/{{ pad(stages.length) }}</small></span>
+            <span class="wz-big-name">{{ stages[wizardStage()] }}</span>
+            <div class="mt-3"><ol class="flex items-center gap-1 m-0 p-0 list-none">
+              @for (st of stages; track st; let i = $index) {
+              <li class="flex-1"><span class="wizard-seg" [class.is-done]="i < wizardStage()" [class.is-current]="i === wizardStage()"></span></li>
+              }
+            </ol></div>
+          </div>
+          <ol class="wz-tlist">
+            @for (st of stages; track st; let i = $index) {
+            <li [class.is-done]="i < wizardStage()" [class.is-current]="i === wizardStage()">
+              @if (i < wizardStage()) { <app-icon name="check" svgClass="w-3.5 h-3.5 wz-tlist-check" /> } @else { <span class="wz-tick"></span> }
+              {{ st }}
+            </li>
+            }
+          </ol>
+        </aside>
+        <div class="flex-1 min-w-0 flex flex-col relative">
+          <div class="absolute top-4 right-5 z-2"><ng-container *ngTemplateOutlet="wzActions" /></div>
+          <ng-container *ngTemplateOutlet="wzBody" />
+        </div>
+      </div>
 
       <!-- Confirmación de "Cancelar alta" — encima del contenido del panel -->
       @if (cancelConfirm()) {

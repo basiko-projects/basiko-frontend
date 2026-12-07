@@ -405,7 +405,6 @@ p { text-wrap: pretty; }
   color: var(--sx-text-3) !important;
 }
 
-
 /* p-dialog */
 .p-dialog {
   border-radius: 24px !important;
@@ -1135,7 +1134,6 @@ main router-outlet + * { display: block; }
 .ua-item--danger:hover { background: var(--sx-red-bg); }
 .ua-menu-sep { height: 1px; margin: 4px 6px; background: var(--sx-border); }
 
-
 /* ── Facturación: selector de período y botón dentro de la tarjeta azul ── */
 .bi-period { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 14px; border-radius: 999px;
   background: var(--sx-surface); box-shadow: inset 0 0 0 1px var(--sx-border); cursor: pointer; transition: box-shadow 0.15s; }
@@ -1154,3 +1152,73 @@ main router-outlet + * { display: block; }
 .help-ondark { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 8px 0 16px; border-radius: 12px; text-decoration: none; color: rgba(255,255,255,0.85);
   font-size: 0.84rem; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); transition: background-color 0.2s; }
 .help-ondark:hover { background: rgba(255,255,255,0.06); }
+
+/* ── Asistente de alta: pie fijo con el botón principal ── */
+.wizard-foot { position: sticky; bottom: -1.75rem; z-index: 2; margin: 0 -1.75rem -1.75rem; padding: 18px 1.75rem 1.75rem;
+  background: linear-gradient(to top, var(--sx-surface) 72%, rgba(255,255,255,0)); }
+.wz-mode-img { display: flex; justify-content: center; }
+/* La ilustración se ve entera: en pantallas bajas se encoge en vez de recortarse */
+.wz-mode-img img { width: auto !important; max-width: 100%; max-height: clamp(170px, 38vh, 340px); object-fit: contain; }
+
+.wz-aside { width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 22px; padding: 24px 20px; background: var(--sx-surface-2); }
+.wz-aside > :first-child { align-self: flex-start; }
+
+/* Columna de pasos: número de paso grande, progreso y lista */
+.wz-aside--tint { background: linear-gradient(180deg, var(--sx-primary-bg), var(--sx-surface-2) 70%); gap: 26px; }
+.wz-big { font-size: 2.6rem; font-weight: 600; letter-spacing: -0.05em; line-height: 1; color: var(--sx-text); font-variant-numeric: tabular-nums; }
+.wz-big small { font-size: 1rem; font-weight: 500; color: var(--sx-text-3); letter-spacing: 0; margin-left: 2px; }
+.wz-tlist { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.wz-tlist li { display: flex; align-items: center; gap: 9px; font-size: 0.82rem; color: var(--sx-text-3); }
+.wz-tlist li.is-done { color: var(--sx-text-2); }
+.wz-tlist li.is-current { color: var(--sx-text); font-weight: 600; }
+.wz-tick { width: 14px; display: inline-flex; justify-content: center; }
+.wz-tick::before { content: ''; width: 5px; height: 5px; border-radius: 99px; background: currentColor; opacity: 0.5; }
+.wz-tlist li.is-current .wz-tick::before { background: var(--sx-primary); opacity: 1; width: 7px; height: 7px; }
+
+.wz-big-name { display: block; font-size: 1rem; font-weight: 600; color: var(--sx-text); margin-top: 4px; }
+.wz-tlist-check { color: var(--sx-primary-text); }
+
+
+
+/* ── Paso de producto: logo del proveedor (o sus iniciales si no carga) ── */
+.ps-logo { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px var(--sx-border); }
+.ps-logo img { width: 100%; height: 100%; object-fit: contain; padding: 2px; }
+.ps-logo-initials { width: 100%; height: 100%; display: grid; place-items: center; font-size: 0.6rem; font-weight: 700; color: var(--sx-primary-text); background: var(--sx-primary-bg); }
+
+/* ── Ficha de precios del producto ── */
+.pd-logo { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px var(--sx-border), 0 4px 14px -8px rgba(10,20,40,0.25); }
+.pd-logo img { width: 100%; height: 100%; object-fit: contain; padding: 14%; }
+.pd-logo-ini { width: 100%; height: 100%; display: grid; place-items: center; font-weight: 700; color: var(--sx-primary-text); background: var(--sx-primary-bg); }
+.pd-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 500; color: var(--sx-text-2); background: var(--sx-surface-2); }
+.pd-chip--blue { color: var(--sx-primary-text); background: var(--sx-primary-bg); font-weight: 600; }
+.pd-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--sx-text-2); }
+.pd-label small { font-weight: 500; color: var(--sx-text-3); }
+.pd-receipt { display: flex; flex-direction: column; gap: 8px; }
+.pd-receipt-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 0.86rem; color: var(--sx-text-2); }
+.pd-receipt-row > span:nth-child(2) { border-bottom: 1px dotted var(--sx-border); transform: translateY(3px); }
+.pd-receipt-row strong { font-weight: 600; color: var(--sx-text); font-variant-numeric: tabular-nums; }
+
+/* ── Titularidad + ¿hay suministro hoy? ── */
+.own-off { opacity: 0.4; filter: grayscale(0.6); }
+.own-off .sx-choice { cursor: not-allowed; }
+.own-check { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--sx-surface-2); cursor: pointer; transition: background-color 0.2s; }
+.own-check input { position: absolute; opacity: 0; pointer-events: none; }
+.own-check-box { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; display: grid; place-items: center; border-radius: 6px; background: var(--sx-primary); color: #fff; transition: background-color 0.2s, box-shadow 0.2s; }
+.own-check.is-off .own-check-box { background: #fff; color: transparent; box-shadow: inset 0 0 0 1.5px var(--sx-border-strong, #CBD2DA); }
+.own-check:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--sx-primary); }
+
+/* ── Configura el producto (comparador) ── */
+.cp-prices { border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sx-border); }
+.cp-prices-head, .cp-prices-row { display: grid; grid-template-columns: 84px 1fr 1fr; align-items: center; padding: 10px 16px; font-size: 0.86rem; }
+.cp-prices-head { background: var(--sx-surface-2); font-size: 0.74rem; font-weight: 600; color: var(--sx-text-2); }
+.cp-prices-head small { font-weight: 500; color: var(--sx-text-3); }
+.cp-prices-row { border-top: 1px solid var(--sx-border); font-weight: 600; color: var(--sx-text); font-variant-numeric: tabular-nums; }
+.cp-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 0; }
+.cp-per { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 24px; border-radius: 7px; background: var(--sx-surface-2); font-size: 0.74rem; color: var(--sx-text-2); }
+.cp-pdf { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: none; border-radius: 999px; background: var(--sx-surface-2); color: var(--sx-text-2); font: inherit; font-size: 0.84rem; font-weight: 500; }
+.cp-pdf:disabled { opacity: 0.6; cursor: not-allowed; }
+.cp-hero { padding: 26px 28px 24px; border-radius: 24px 24px 0 0; background: linear-gradient(160deg, var(--sx-green-bg), rgba(255,255,255,0) 90%); }
+.cp-hero.is-bad { background: linear-gradient(160deg, var(--sx-red-bg), rgba(255,255,255,0) 90%); }
+.cp-pct { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; color: var(--sx-green); background: rgba(34,197,120,0.14); }
+.cp-pct.is-bad { color: var(--sx-red); background: rgba(220,53,69,0.12); }
+.cp-product { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--sx-border); }

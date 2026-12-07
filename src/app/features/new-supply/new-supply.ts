@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, HostListener, OnDestroy, computed, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { timeout } from 'rxjs/operators';
@@ -107,7 +108,7 @@ function detectErrorField(message: string): ErrorFieldInfo | null {
   standalone: true,
   imports: [
     BasikoLoader, SupplyTypeStep, ProductSelectStep, HolderDataStep, SupplyPointStep, DocumentsStep,
-    ResultStep, Icon,
+    ResultStep, Icon, NgTemplateOutlet,
   ],
   templateUrl: './new-supply.html',
 })
@@ -167,6 +168,8 @@ export class NewSupplyComponent implements OnDestroy {
 
   readonly stages = WIZARD_STAGES;
 
+  pad(n: number): string { return n.toString().padStart(2, '0'); }
+
   /** Qué pantalla del asistente toca mostrar — misma lógica que tenían los @if de cada modal */
   wizardView = computed<WizardView | null>(() => {
     if (this.status() !== 'idle' || this.registering()) return null;
@@ -175,7 +178,6 @@ export class NewSupplyComponent implements OnDestroy {
     switch (this.step()) {
       case 2:
         if (this.hasActiveSupply() === null) return 'active';
-        if (this.hasActiveSupply() === true && !this.ownershipType()) return 'ownership';
         return 'holder';
       case 3: return 'point';
       case 4: return 'product';
@@ -202,7 +204,10 @@ export class NewSupplyComponent implements OnDestroy {
 
   wizardWidth = computed(() => {
     const view = this.wizardView();
-    return view ? VIEW_WIDTH[view] : '660px';
+    const w = view ? VIEW_WIDTH[view] : '660px';
+    // Con los pasos a la izquierda el panel gana el ancho de esa columna
+    // El panel gana el ancho de la columna de pasos
+    return `calc(${w} + 220px)`;
   });
 
   /** Solo se puede cerrar el asistente (clic fuera / X / Esc) en las pantallas donde antes se podía */
@@ -402,6 +407,16 @@ export class NewSupplyComponent implements OnDestroy {
     this.ownershipType.set(value ? null : 'without-change');
   }
 
+  /** Pantalla única de titularidad: «¿hay suministro hoy?» va marcado por defecto (null cuenta como sí) */
+  hasLightNow = computed(() => this.pendingHasActiveSupply() !== false);
+  setLightNow(v: boolean) { this.pendingHasActiveSupply.set(v); }
+  confirmOwnershipStep() {
+    const light = this.hasLightNow();
+    if (light && !this.pendingOwnership()) return;
+    this.hasActiveSupply.set(light);
+    this.ownershipType.set(light ? this.pendingOwnership() : 'without-change');
+  }
+
   /** Click en "Continuar" dentro del modal de "¿tiene suministro activo?" — confirma la selección hecha con las tarjetas */
   confirmHasActiveSupply() {
     const value = this.pendingHasActiveSupply();
@@ -508,23 +523,13 @@ export class NewSupplyComponent implements OnDestroy {
    *  titular" se vuelve directo a la pregunta de suministro activo, no a una modal de titularidad que nunca se mostró. */
   goBack() {
     const s = this.step();
-    if (s === 2) {
-      if (this.ownershipType()) {
-        if (this.hasActiveSupply() === true) {
-          this.pendingOwnership.set(this.ownershipType());
-          this.ownershipType.set(null);
-          return;
-        }
-        this.pendingHasActiveSupply.set(false);
-        this.hasActiveSupply.set(null);
-        this.ownershipType.set(null);
-        return;
-      }
-      if (this.hasActiveSupply() === true) {
-        this.pendingHasActiveSupply.set(true);
-        this.hasActiveSupply.set(null);
-        return;
-      }
+    if (s === 2 && (this.ownershipType() || this.hasActiveSupply() !== null)) {
+      const light = this.hasActiveSupply() !== false;
+      this.pendingHasActiveSupply.set(light);
+      this.pendingOwnership.set(light ? this.ownershipType() : null);
+      this.hasActiveSupply.set(null);
+      this.ownershipType.set(null);
+      return;
     }
     if (s > 1) this.step.set((s - 1) as Step);
   }

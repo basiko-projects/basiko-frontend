@@ -1,58 +1,87 @@
-<p-dialog [visible]="true" header="Configura el producto" [modal]="true" [style]="{ width: '640px' }"
-  [draggable]="false" [closable]="true" (onHide)="closed.emit()">
-  <div class="flex flex-col gap-5">
+<!-- ═════ Piezas comunes ═════ -->
+<ng-template #logo let-p let-size="size">
+  <span class="pd-logo" [style.width.px]="size" [style.height.px]="size">
+    @if (logoFor(p); as src) { <img [src]="src" [alt]="p?.providerName" (error)="logoError(p)" /> }
+    @else { <span class="pd-logo-ini" [style.font-size.px]="size * 0.34">{{ initials(p?.providerName) }}</span> }
+  </span>
+</ng-template>
 
-    <div class="flex flex-col gap-1.5">
-      <label class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Producto</label>
-      <p-select [options]="productOpts" [ngModel]="producto()" (ngModelChange)="producto.set($event)"
-        optionLabel="label" optionValue="value" [appendTo]="'body'" class="w-full" />
-    </div>
+<ng-template #chips>
+  <span class="flex flex-wrap gap-1.5">
+    <span class="pd-chip pd-chip--blue">Tarifa {{ tariffName() }}</span>
+    @if (typeLabel(); as tl) { <span class="pd-chip">{{ tl }}</span> }
+  </span>
+</ng-template>
 
-    @if (isIndexedSelected()) {
-    <div class="flex flex-col gap-1.5">
-      <label class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Precio medio OMIE <span class="font-normal normal-case text-sx-text-3">(€/MWh)</span></label>
-      <input pInputText type="number" [ngModel]="precioMedio()" (ngModelChange)="precioMedio.set($event)" min="0" class="w-full" />
-    </div>
+<ng-template #select>
+  <p-select [options]="productOpts" [ngModel]="producto()" (ngModelChange)="producto.set($event)"
+    optionLabel="label" optionValue="value" [appendTo]="'body'" class="w-full" ariaLabel="Producto" />
+</ng-template>
+
+<ng-template #omie>
+  @if (isIndexedSelected()) {
+  <label class="flex flex-col gap-1.5">
+    <span class="text-[0.78rem] font-medium text-sx-text-2">Precio medio OMIE <span class="text-sx-text-3">(€/MWh)</span></span>
+    <input pInputText type="number" [ngModel]="precioMedio()" (ngModelChange)="precioMedio.set($event)" min="0" class="w-full" />
+  </label>
+  }
+</ng-template>
+
+<!-- Precios por período: fila por período, energía y potencia -->
+<ng-template #prices let-r>
+  <div class="cp-prices">
+    <div class="cp-prices-head"><span>Período</span><span><i class="cp-dot bg-[#FACC15]"></i>Energía <small>€/kWh</small></span><span><i class="cp-dot bg-[#60A5FA]"></i>Potencia <small>€/kW·día</small></span></div>
+    @for (p of r.periodos; track p.periodo) {
+    <div class="cp-prices-row"><span class="cp-per">{{ p.periodo }}</span><span>{{ fmt(p.precioEnergiaOferta) }}</span><span>{{ p.precioPotenciaOferta ? fmt(p.precioPotenciaOferta) : '—' }}</span></div>
     }
-
-    @if (result(); as r) {
-    <div class="grid grid-cols-2 gap-4">
-      <div class="border border-sx-border rounded-lg p-4 flex flex-col gap-1">
-        <span class="text-[0.8rem] text-sx-text-2">Comisión comercial</span>
-        <strong class="text-[1.4rem] font-semibold text-sx-text">{{ r.comision | number:'1.0-2' }}€</strong>
-      </div>
-      <div [class]="ahorroCardClasses(r.ahorroEstudio < 0)">
-        <span class="text-[0.8rem] text-sx-text-2">Ahorro cliente</span>
-        <strong class="text-[1.4rem] font-semibold text-sx-text">{{ r.ahorroEstudio | number:'1.0-2' }}€ al
-          mes</strong>
-        <span class="text-[0.85rem] font-semibold text-sx-text">{{ r.ahorroXAnio | number:'1.0-2' }}€ al año</span>
-        <span [class]="ahorroPercentClasses(r.ahorroEstudio < 0)">{{ r.ahorroEstudio >= 0 ? '+' : '' }}{{ r.ahorroPorcent | number:'1.2-2' }}% de
-          ahorro</span>
-      </div>
-    </div>
-
-    <div class="border border-sx-border rounded-lg overflow-hidden">
-      <button
-        class="w-full flex justify-between items-center py-3.5 px-4 bg-sx-surface-2 border-none cursor-pointer text-[0.9rem] font-semibold text-sx-text"
-        (click)="showPrices.set(!showPrices())">
-        <span><app-icon name="bolt" svgClass="w-4 h-4 text-sx-primary mr-1.5" /> Precios ofertados</span>
-        <app-icon [name]="showPrices() ? 'minus' : 'plus'" svgClass="w-3.5 h-3.5" />
-      </button>
-      @if (showPrices()) {
-      <div class="grid grid-cols-2 gap-2.5 p-4 text-[0.85rem] text-sx-text-2">
-        @for (p of r.periodos; track p.periodo) {
-        <span>Energía {{ p.periodo }}: <strong class="text-sx-primary">{{ p.precioEnergiaOferta }}</strong></span>
-        <span>Potencia {{ p.periodo }}: <strong class="text-sx-primary">{{ p.precioPotenciaOferta }}</strong></span>
-        }
-      </div>
-      }
-    </div>
-    }
-
   </div>
+</ng-template>
 
-  <ng-template pTemplate="footer">
-    <p-button label="Descargar PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" [disabled]="true"
-      title="Próximamente" />
-  </ng-template>
-</p-dialog>
+<ng-template #pdf>
+  <button type="button" class="cp-pdf" disabled title="Próximamente"><app-icon name="document" svgClass="w-4 h-4" /> Descargar PDF</button>
+</ng-template>
+
+<ng-template #closeBtn>
+  <button type="button" class="dt-act" (click)="closed.emit()" aria-label="Cerrar"><app-icon name="x-mark" svgClass="w-5 h-5" /></button>
+</ng-template>
+
+<div class="sx-overlay" (click)="closed.emit()">
+  @let r = result();
+  @let s = selected();
+  @let neg = (r?.ahorroEstudio ?? 0) < 0;
+
+  <!-- El ahorro en grande arriba; el producto como tarjeta con logo y descripción -->
+  <div class="sx-modal bg-white rounded-3xl w-[min(94vw,640px)] max-h-[92vh] overflow-y-auto flex flex-col" role="dialog" aria-modal="true" aria-label="Configura el producto" (click)="$event.stopPropagation()">
+    @if (r) {
+    <div class="cp-hero" [class.is-bad]="neg">
+      <div class="flex items-start justify-between gap-3">
+        <span class="text-[0.82rem] font-medium text-sx-text-2">El cliente ahorraría</span>
+        <ng-container *ngTemplateOutlet="closeBtn" />
+      </div>
+      <span class="block text-[clamp(2.4rem,6vw,3.2rem)] font-semibold tracking-[-0.045em] leading-none text-sx-text mt-1">{{ r.ahorroEstudio | number:'1.2-2' }} €<small class="text-[1rem] font-medium tracking-normal text-sx-text-2"> al mes</small></span>
+      <span class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[0.84rem] text-sx-text-2">
+        <span><strong class="text-sx-text font-semibold">{{ r.ahorroXAnio | number:'1.0-2' }} €</strong> al año</span>
+        <span class="cp-pct" [class.is-bad]="neg">{{ neg ? '' : '+' }}{{ r.ahorroPorcent | number:'1.2-2' }}%</span>
+        <span>Tu comisión: <strong class="text-sx-text font-semibold">{{ r.comision | number:'1.0-2' }} €</strong></span>
+      </span>
+    </div>
+    }
+    <div class="p-7 flex flex-col gap-5">
+      <div class="cp-product">
+        <div class="flex items-center gap-3">
+          <ng-container *ngTemplateOutlet="logo; context: { $implicit: s, size: 44 }" />
+          <div class="flex flex-col min-w-0 flex-1">
+            <span class="text-[0.76rem] font-medium text-sx-text-3">{{ s?.providerName || 'Compañía' }}</span>
+            <span class="text-[1rem] font-semibold text-sx-text truncate">{{ s?.name }}</span>
+          </div>
+        </div>
+        <ng-container *ngTemplateOutlet="chips" />
+        <p class="m-0 text-[0.86rem] leading-relaxed text-sx-text-2">{{ description() }}</p>
+        <div class="pt-3 border-t border-sx-border"><span class="block text-[0.76rem] font-medium text-sx-text-3 mb-1.5">Cambiar producto</span><ng-container *ngTemplateOutlet="select" /></div>
+      </div>
+      <ng-container *ngTemplateOutlet="omie" />
+      @if (r) { <ng-container *ngTemplateOutlet="prices; context: { $implicit: r }" /> }
+      <div class="flex justify-end"><ng-container *ngTemplateOutlet="pdf" /></div>
+    </div>
+  </div>
+</div>

@@ -45,10 +45,15 @@
       <span class="text-[0.8rem] text-sx-text-2">Tarifa <span class="font-semibold text-sx-primary">{{ p.tariffName }}</span></span>
     </div>
     <div class="flex items-center justify-between pt-3 mt-auto border-t border-black/5">
-      <span class="flex items-center gap-1.5 min-w-0 text-[0.78rem] font-semibold text-sx-text-2">
-        @if (p.providerLogoUrl) {
-        <img [src]="p.providerLogoUrl" [alt]="p.providerName" class="w-4 h-4 rounded object-contain shrink-0" />
-        }
+      <span class="flex items-center gap-2 min-w-0 text-[0.78rem] font-semibold text-sx-text-2">
+        <!-- Logo del proveedor; si no carga, sus iniciales -->
+        <span class="ps-logo">
+          @if (logoFor(p); as logo) {
+          <img [src]="logo" [alt]="p.providerName" (error)="logoError(p)" />
+          } @else {
+          <span class="ps-logo-initials">{{ initials(p.providerName) }}</span>
+          }
+        </span>
         <span class="truncate">{{ p.providerName || '—' }}</span>
       </span>
       <span class="text-[0.76rem] font-semibold text-sx-primary hover:underline cursor-pointer shrink-0" (click)="showPrices($event, p)">
@@ -65,53 +70,56 @@
 </div>
 
 @if (viewingPrices(); as vp) {
-<div class="sx-overlay z-700" (click)="closePrices()">
-  <div class="sx-modal bg-white rounded-3xl p-6 w-[min(94vw,480px)] max-h-[85vh] overflow-y-auto flex flex-col gap-4" (click)="$event.stopPropagation()">
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex flex-col gap-1">
-        <span class="text-base font-semibold text-sx-text">{{ vp.name }}</span>
-        <span class="text-[0.8rem] text-sx-text-2">Tarifa <span class="font-semibold text-sx-primary">{{ vp.tariffName }}</span></span>
-      </div>
-      <button type="button" class="w-7 h-7 rounded-lg border border-sx-border bg-transparent text-sx-text-2 cursor-pointer flex items-center justify-center shrink-0 hover:text-sx-red hover:border-[#FECACA] hover:bg-sx-red-bg" (click)="closePrices()">
-        <app-icon name="x-mark" svgClass="w-3.5 h-3.5" />
-      </button>
-    </div>
+<!-- ═════ Piezas del detalle de producto ═════ -->
+<ng-template #pLogo let-size="size">
+  <span class="pd-logo" [style.width.px]="size" [style.height.px]="size">
+    @if (logoFor(vp); as logo) { <img [src]="logo" [alt]="vp.providerName" (error)="logoError(vp)" /> }
+    @else { <span class="pd-logo-ini" [style.font-size.px]="size * 0.34">{{ initials(vp.providerName) }}</span> }
+  </span>
+</ng-template>
+<ng-template #pChips>
+  <span class="flex flex-wrap gap-1.5">
+    <span class="pd-chip pd-chip--blue">Tarifa {{ vp.tariffName }}</span>
+    @if (typeLabel(vp); as tl) { <span class="pd-chip">{{ tl }}</span> }
+    @if (validLabel(vp); as vl) { <span class="pd-chip">{{ vl }}</span> }
+  </span>
+</ng-template>
+<ng-template #pChoose>
+  <button type="button" class="sx-btn w-full h-11! text-sm!" (click)="chooseFromPrices(vp)">
+    {{ pendingProductId() === vp.id ? 'Producto elegido' : 'Elegir este producto' }}
+  </button>
+</ng-template>
 
-    @if (vp.energyPeriods?.length) {
-    <div class="flex flex-col gap-2.5">
-      <div class="flex items-center gap-1.5 text-[0.8rem] font-semibold text-sx-text-2">
-        <app-icon name="bolt" svgClass="w-3 h-3" style="color:#FACC15" /> Energía (€/kWh)
+<div appToBody class="sx-overlay z-700" (click)="closePrices()">
+  <!-- Ficha del producto: a la izquierda quién y qué; a la derecha los precios -->
+  <div class="sx-modal bg-white rounded-3xl w-[min(94vw,760px)] max-h-[88vh] overflow-y-auto grid grid-cols-[1fr_300px] max-[700px]:grid-cols-1" (click)="$event.stopPropagation()">
+    <div class="p-7 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <ng-container *ngTemplateOutlet="pLogo; context: { size: 44 }" />
+        <span class="text-[0.86rem] font-semibold text-sx-text">{{ vp.providerName || 'Proveedor' }}</span>
       </div>
-      <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(72px,1fr))]">
-        @for (ep of vp.energyPeriods; track ep.period) {
-        <div class="flex flex-col items-center gap-0.75">
-          <span class="text-[10px] font-semibold text-sx-text-3 uppercase">{{ ep.period }}</span>
-          <span class="text-xs font-semibold tabular-nums text-sx-text bg-white border border-sx-border rounded-2xl py-1.25 px-2 w-full text-center">{{ ep.priceKwh ?? '—' }}</span>
-        </div>
-        }
-      </div>
+      <span class="text-[1.5rem] font-semibold text-sx-text tracking-[-0.03em] leading-tight mt-1">{{ vp.name }}</span>
+      <ng-container *ngTemplateOutlet="pChips" />
+      <p class="m-0 text-[0.88rem] leading-relaxed text-sx-text-2">{{ describe(vp) }}</p>
+      <div class="mt-auto pt-2"><ng-container *ngTemplateOutlet="pChoose" /></div>
     </div>
-    }
-
-    @if (vp.powerPeriods?.length) {
-    <div class="flex flex-col gap-2.5">
-      <div class="flex items-center gap-1.5 text-[0.8rem] font-semibold text-sx-text-2">
-        <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#60A5FA"></span> Potencia (€/kW·día)
+    <div class="relative bg-sx-surface-2 p-7 flex flex-col gap-5">
+      <button type="button" class="dt-act absolute top-5 right-5" (click)="closePrices()" aria-label="Cerrar"><app-icon name="x-mark" svgClass="w-4 h-4" /></button>
+      <span class="text-[0.95rem] font-semibold text-sx-text">Precios</span>
+      @if (vp.energyPeriods?.length) {
+      <div class="pd-receipt">
+        <span class="pd-label"><span class="w-2 h-2 rounded-full bg-[#FACC15]"></span> Energía <small>€/kWh</small></span>
+        @for (ep of vp.energyPeriods; track ep.period) { <span class="pd-receipt-row"><span>{{ ep.period }}</span><span></span><strong>{{ fmt(ep.priceKwh) }}</strong></span> }
       </div>
-      <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(72px,1fr))]">
-        @for (pp of vp.powerPeriods; track pp.period) {
-        <div class="flex flex-col items-center gap-0.75">
-          <span class="text-[10px] font-semibold text-sx-text-3 uppercase">{{ pp.period }}</span>
-          <span class="text-xs font-semibold tabular-nums text-sx-text bg-white border border-sx-border rounded-2xl py-1.25 px-2 w-full text-center">{{ pp.priceKwDay ?? 'BOE' }}</span>
-        </div>
-        }
+      }
+      @if (vp.powerPeriods?.length) {
+      <div class="pd-receipt">
+        <span class="pd-label pd-label--blue"><span class="w-2 h-2 rounded-full bg-[#60A5FA]"></span> Potencia <small>€/kW·día</small></span>
+        @for (pp of vp.powerPeriods; track pp.period) { <span class="pd-receipt-row"><span>{{ pp.period }}</span><span></span><strong>{{ pp.priceKwDay != null ? fmt(pp.priceKwDay) : 'BOE' }}</strong></span> }
       </div>
+      }
+      @if (!vp.energyPeriods?.length && !vp.powerPeriods?.length) { <span class="text-[0.82rem] text-sx-text-3">No hay datos de precio para este producto.</span> }
     </div>
-    }
-
-    @if (!vp.energyPeriods?.length && !vp.powerPeriods?.length) {
-    <span class="text-[0.8rem] text-sx-text-3 text-center py-4">No hay datos de precio disponibles para este producto.</span>
-    }
   </div>
 </div>
 }
