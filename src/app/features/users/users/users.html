@@ -5,6 +5,10 @@
 <app-user-form [editUser]="editingUser" (saved)="onUserSaved()" (cancelled)="closeForm()" />
 }
 
+@if (commissionTarget(); as ct) {
+<app-commission-rates-dialog [userId]="ct.id" [userName]="ct.fullName" (closed)="closeCommissionRates()" />
+}
+
 @if (loadError) {
 <div
   class="flex items-center gap-3 py-3 px-4 mb-4 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.85rem]">
@@ -92,6 +96,13 @@
         class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2 [&_.pi]:text-xs"
         (click)="openBilling(u)" pTooltip="Ver facturación">
         <app-icon name="document-text" svgClass="w-4 h-4" />
+      </button>
+      }
+      @if (u.role === 'Collaborator' || u.role === 'Agency') {
+      <button
+        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2 [&_.pi]:text-xs"
+        (click)="openCommissionRates(u)" pTooltip="Comisión por servicio">
+        <app-icon name="receipt-percent" svgClass="w-4 h-4" />
       </button>
       }
       <button

@@ -113,6 +113,11 @@ export class AuthService {
     return this.getRole() === 'Admin';
   }
 
+  /** Rol de gestión — da de alta suministros y además crea/gestiona sus propias Agencies */
+  isCollaborator(): boolean {
+    return this.getRole() === 'Collaborator';
+  }
+
   getToken(): string | null {
     const t = this.getCookie(this.TOKEN_KEY);
     return t && t !== 'undefined' && t !== 'null' ? t : null;

@@ -17,6 +17,7 @@ import { PopoverModule, Popover } from 'primeng/popover';
 import { DataTableComponent, DataTableColumn } from '../../../shared/components/data-table/data-table';
 import { FiscalProfileDialogService } from '../../../shared/services/fiscal-profile-dialog.service';
 import { BillingContextService } from '../../../shared/services/billing-context.service';
+import { CommissionRatesDialogComponent } from '../../../shared/components/commission-rates-dialog/commission-rates-dialog';
 import { Icon } from '../../../shared/components/icon/icon';
 
 @Component({
@@ -25,7 +26,7 @@ import { Icon } from '../../../shared/components/icon/icon';
   imports: [
     DatePipe, FormsModule,
     ButtonModule, TagModule, SelectModule, TooltipModule, ToastModule, ConfirmDialogModule, PopoverModule,
-    UserFormComponent, DataTableComponent, Icon,
+    UserFormComponent, DataTableComponent, CommissionRatesDialogComponent, Icon,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './users.html',
@@ -46,6 +47,7 @@ export class UsersComponent implements OnInit {
   editingUser:  UserItem | null = null;
   page          = 1;
   pageSize      = 10;
+  commissionTarget = signal<UserItem | null>(null);
 
   get tableColumns(): DataTableColumn[] {
     return [
@@ -67,6 +69,7 @@ export class UsersComponent implements OnInit {
     { label: 'Admin',       value: 'Admin' as UserRole       },
     { label: 'Cliente',     value: 'Client' as UserRole      },
     { label: 'Colaborador', value: 'Collaborator' as UserRole },
+    { label: 'Agencia',     value: 'Agency' as UserRole      },
   ];
   activeOpts = [
     { label: 'Activos',   value: true  },
@@ -109,6 +112,11 @@ export class UsersComponent implements OnInit {
     this.billingContext.setTarget({ collaboratorId: u.id, collaboratorName: u.fullName });
     this.router.navigate(['/billing']);
   }
+
+  /** Comisión fija por tipo de servicio (/api/service-commission-rates) — Admin puede configurársela tanto a un
+   *  Collaborator como directamente a una Agency, sin tope. */
+  openCommissionRates(u: UserItem) { this.commissionTarget.set(u); }
+  closeCommissionRates()           { this.commissionTarget.set(null); }
 
   /** PATCH /api/users/{id}/role — único mecanismo para cambiar el rol de un usuario. Binding de un solo sentido:
    *  u.role solo se actualiza si la llamada tiene éxito, así el <select> no cambia visualmente si falla. */
@@ -174,6 +182,7 @@ export class UsersComponent implements OnInit {
   roleSelectClasses(role: string): string {
     const base = 'py-1 px-2.5 rounded-lg text-[0.69rem] font-bold uppercase tracking-wider border-none cursor-pointer';
     if (role === 'Collaborator') return `${base} bg-sx-green-bg text-sx-green`;
+    if (role === 'Agency')       return `${base} bg-[rgba(139,92,246,.12)] text-[#7C5CDE]`;
     if (role === 'Client')       return `${base} bg-sx-surface-2 text-sx-text-2`;
     return `${base} bg-sx-primary-bg text-sx-primary`;
   }

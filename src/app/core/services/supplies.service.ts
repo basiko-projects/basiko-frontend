@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { CancelSupplyResponse, CompleteSupplyResponse, ExternalSubmissionStatus, LinkIdentityResponse, RegisterSupplyResponse, Supply, SupplyFilters, SupplyListResponse, ValidationResult, VerifyIdentityResponse } from '../models/supply.model';
+import { CancelSupplyResponse, CompleteSupplyResponse, ExternalSubmissionStatus, GanaExternalContractStatus, LinkIdentityResponse, RegisterSupplyResponse, Supply, SupplyFilters, SupplyListResponse, ValidationResult, VerifyIdentityResponse } from '../models/supply.model';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -77,5 +77,12 @@ export class SuppliesService {
   /** POST /api/supplies/{id}/external-submission/retry — sin body; solo funciona si el estado actual es Failed */
   retryExternalSubmission(id: string): Observable<ExternalSubmissionStatus> {
     return this.http.post<ExternalSubmissionStatus>(`${this.url}/${id}/external-submission/retry`, null);
+  }
+
+  /** GET /api/supplies/{id}/external-contract-status — consulta en vivo contra el dashboard interno de Gana (login +
+   *  búsqueda paginada, lenta). Solo se dispara manualmente desde el detalle de un suministro, nunca en el listado.
+   *  404 = sin información todavía (caso normal, no error). */
+  getExternalContractStatus(id: string): Observable<GanaExternalContractStatus> {
+    return this.http.get<GanaExternalContractStatus>(`${this.url}/${id}/external-contract-status`);
   }
 }
