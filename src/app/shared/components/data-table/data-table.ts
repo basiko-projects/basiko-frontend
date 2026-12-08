@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, TemplateRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, TemplateRef, ElementRef, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Icon } from '../icon/icon';
@@ -22,7 +22,7 @@ export interface SortOption {
   standalone: true,
   imports: [NgTemplateOutlet, FormsModule, Icon],
   templateUrl: './data-table.html',
-  host: { class: 'block' },
+  host: { class: 'block scroll-mt-6' },
 })
 export class DataTableComponent {
   @Input() title = '';
@@ -37,7 +37,19 @@ export class DataTableComponent {
   @Input() sortOptions: SortOption[] = [];
   @Input() rowTemplate!: TemplateRef<any>;
   @Input() emptyMessage = 'No hay datos disponibles';
+  /** Mensaje cuando no hay resultados por culpa de la búsqueda o de un filtro activo (si no se da, se usa emptyMessage) */
+  @Input() emptyFilteredMessage = '';
+  /** Filtros que viven fuera de la tabla (p. ej. rango de fechas de la página) */
+  @Input() extraFiltersActive = false;
+
+  get hasActiveFilters(): boolean {
+    return this.extraFiltersActive || !!this.searchValue?.trim() || this.columns.some(c => !!c.filterActive);
+  }
   @Input() stickyFirstColumn = false;
+  /** Muestra el campo «Ir a página» en el pie (desactivar si la página pone su propia acción ahí) */
+  @Input() showGoToPage = true;
+  /** Estilo visual: 'list' = lista limpia sin tarjeta (el de todo el portal); 'card' = tabla dentro de una tarjeta */
+  @Input() look: 'card' | 'list' = 'list';
 
   @Output() pageChange       = new EventEmitter<number>();
   @Output() searchChange     = new EventEmitter<string>();
@@ -57,9 +69,7 @@ export class DataTableComponent {
   get toCount():    number { return Math.min(this.page * this.pageSize, this.total); }
 
   formatCount(n: number): string {
-    if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace('.0', '') + 'M';
-    if (n >= 1_000)     return (n / 1_000).toFixed(0) + 'K';
-    return n.toString();
+    return n.toLocaleString('es-ES');
   }
 
   pageList(): (number | string)[] {
@@ -73,13 +83,23 @@ export class DataTableComponent {
     return r;
   }
 
-  goTo(p: number) { if (p >= 1 && p <= this.totalPages) this.pageChange.emit(p); }
+  goTo(p: number) { if (p >= 1 && p <= this.totalPages) { this.pageChange.emit(p); this.revealTop(); } }
   onGoToPage() {
     if (this.goToPageValue != null) this.goTo(this.goToPageValue);
     this.goToPageValue = null;
   }
-  prev() { if (this.page > 1)               this.pageChange.emit(this.page - 1); }
-  next() { if (this.page < this.totalPages) this.pageChange.emit(this.page + 1); }
+  prev() { if (this.page > 1)               { this.pageChange.emit(this.page - 1); this.revealTop(); } }
+  next() { if (this.page < this.totalPages) { this.pageChange.emit(this.page + 1); this.revealTop(); } }
+
+  /** Al cambiar de página, si el principio de la tabla quedó arriba, sube con suavidad hasta él */
+  private host = inject(ElementRef<HTMLElement>);
+  private revealTop() {
+    const el = this.host.nativeElement as HTMLElement;
+    if (el.getBoundingClientRect().top < 0) {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
   onSearch() { this.searchChange.emit(this.searchValue); }
   onSort()   { this.sortChange.emit(this.sortValue); }
   onPageSizeChange() { this.pageSizeChange.emit(+this.pageSizeValue); }
@@ -97,11 +117,11 @@ export class DataTableComponent {
   }
 
   pgBtnClasses(active: boolean): string {
-    const base = 'w-[25.32px] h-[25.26px] rounded border text-xs font-medium cursor-pointer inline-flex items-center justify-center p-0 transition-all shrink-0 disabled:opacity-[0.28] disabled:cursor-not-allowed';
+    const base = 'min-w-7 h-7 px-1 rounded-full border-none text-xs font-medium cursor-pointer inline-flex items-center justify-center transition-[background-color,color,transform] duration-200 shrink-0 active:scale-95 disabled:opacity-[0.28] disabled:cursor-not-allowed';
     return active
-      ? `${base} bg-[#227CFF] border-[#227CFF] text-white font-bold`
-      : `${base} border-[#EEEEEE] bg-[#F5F5F5] text-[#404B52] enabled:hover:border-[#227CFF] enabled:hover:text-[#227CFF]`;
+      ? `${base} bg-sx-primary text-white shadow-[0_6px_16px_-6px_var(--sx-primary-glow)]`
+      : `${base} bg-transparent text-sx-text-2 enabled:hover:bg-[rgba(10,20,40,0.06)] enabled:hover:text-sx-text`;
   }
 
-  readonly pgNavClasses = 'w-[26.33px] h-[25.26px] rounded border border-[#EEEEEE] bg-[#F5F5F5] text-[#404B52] text-xs font-medium cursor-pointer inline-flex items-center justify-center p-0 transition-all shrink-0 disabled:opacity-[0.28] disabled:cursor-not-allowed enabled:hover:border-[#227CFF] enabled:hover:text-[#227CFF]';
+  readonly pgNavClasses = 'w-[26.33px] h-[25.26px] rounded border border-sx-border bg-sx-surface-2 text-sx-text text-xs font-medium cursor-pointer inline-flex items-center justify-center p-0 transition-all shrink-0 disabled:opacity-[0.28] disabled:cursor-not-allowed enabled:hover:border-sx-primary enabled:hover:text-sx-primary';
 }

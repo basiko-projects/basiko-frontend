@@ -90,7 +90,7 @@ export class ServicesShellComponent implements OnInit {
     return ({ LUZ:'#D97706', GAS:'#059669', MOBILE:'#7C3AED', INTERNET:'#0284C7' } as any)[t] ?? '#227CFF';
   }
   typeBg(t: string): string {
-    return ({ LUZ:'rgba(217,119,6,0.12)', GAS:'rgba(5,150,105,0.12)', MOBILE:'rgba(124,58,237,0.12)', INTERNET:'rgba(2,132,199,0.12)' } as any)[t] ?? 'rgba(34,124,255,0.12)';
+    return ({ LUZ:'rgba(217,119,6,0.12)', GAS:'rgba(5,150,105,0.12)', MOBILE:'rgba(124,58,237,0.12)', INTERNET:'rgba(2,132,199,0.12)' } as any)[t] ?? 'rgba(0,116,255,0.12)';
   }
 
   ngOnInit() {
@@ -239,14 +239,14 @@ export class ServicesShellComponent implements OnInit {
   }
 
   typeTabClasses(active: boolean): string {
-    const base = 'inline-flex items-center gap-[7px] py-2 px-4 pb-[9px] border-none bg-transparent text-[13px] font-medium cursor-pointer border-b-2 -mb-px transition-all rounded-t-lg';
+    const base = 'inline-flex items-center gap-[7px] h-9 px-4 border-none text-[13px] font-medium cursor-pointer rounded-full transition-[background-color,color,box-shadow] duration-300';
     return active
-      ? `${base} text-(--tc) font-semibold border-b-(--tc)`
-      : `${base} text-sx-text-2 border-b-transparent hover:text-sx-text hover:bg-sx-surface-2`;
+      ? `${base} bg-white text-sx-text shadow-[0_6px_16px_-8px_rgba(10,20,40,0.25),0_0_0_1px_rgba(10,20,40,0.06)]`
+      : `${base} bg-transparent text-sx-text-2 hover:text-sx-text`;
   }
 
   tarifaTabClasses(active: boolean): string {
-    const base = 'py-1.25 px-3.5 rounded-lg border-[1.5px] text-xs font-semibold font-mono cursor-pointer transition-all';
+    const base = 'py-1.5 px-3.5 rounded-full border text-xs font-semibold font-mono cursor-pointer transition-all duration-300 active:scale-[0.97]';
     return active
       ? `${base} bg-sx-primary-btn border-sx-primary-btn text-white`
       : `${base} border-sx-border bg-transparent text-sx-text-2 hover:border-sx-border-2 hover:text-sx-primary`;
@@ -260,14 +260,14 @@ export class ServicesShellComponent implements OnInit {
   }
 
   productTypeBadgeClasses(type: string): string {
-    const base = 'inline-block py-0.5 px-1.75 rounded-lg text-[11px] font-bold';
+    const base = 'inline-block py-0.5 px-2 rounded-full text-[11px] font-semibold';
     return type === 'INDEXED'
       ? `${base} bg-sx-primary-bg text-sx-primary-text`
       : `${base} bg-sx-surface-2 text-sx-text-2`;
   }
 
   statusChipClasses(isOn: boolean): string {
-    const base = 'inline-block py-0.5 px-2 rounded-lg text-[11px] font-semibold border';
+    const base = 'inline-block py-0.5 px-2 rounded-full text-[11px] font-semibold border';
     return isOn
       ? `${base} bg-sx-green-bg text-sx-green border-sx-border-2`
       : `${base} bg-sx-surface-2 text-sx-text-3 border-sx-border`;
@@ -285,7 +285,7 @@ export class ServicesShellComponent implements OnInit {
   }
 
   commissionBadgeClasses(amount: number | null | undefined): string {
-    const base = 'inline-block py-0.5 px-2 rounded-lg text-[10px] font-bold tracking-wide';
+    const base = 'inline-block py-0.5 px-2 rounded-full text-[10px] font-semibold tracking-wide';
     return amount !== null && amount !== undefined
       ? `${base} bg-sx-green-bg text-sx-green`
       : `${base} bg-sx-surface-2 text-sx-text-3`;

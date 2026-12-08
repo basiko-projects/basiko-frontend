@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { Icon } from '../../../../shared/components/icon/icon';
 
 export interface SupplyDocuments {
@@ -12,11 +12,17 @@ export interface SupplyDocuments {
   imports: [Icon],
   templateUrl: './documents-step.html',
 })
-export class DocumentsStep {
+export class DocumentsStep implements OnInit {
+  /** Documentos ya adjuntados (al volver a editar desde la revisión) */
+  @Input() initial: SupplyDocuments | null = null;
   @Output() submitted = new EventEmitter<SupplyDocuments>();
 
   documents: { idFront: File | null; idBack: File | null } = { idFront: null, idBack: null };
   documentsSubmitted = false;
+
+  ngOnInit() {
+    if (this.initial) this.documents = { idFront: this.initial.idFront, idBack: this.initial.idBack };
+  }
 
   onFileSelect(event: Event, doc: keyof typeof this.documents) {
     const input = event.target as HTMLInputElement;
@@ -30,14 +36,14 @@ export class DocumentsStep {
   }
 
   uploadAreaClasses(done: unknown, error: boolean): string {
-    const base = 'border-2 rounded-lg py-8 px-5 min-h-[160px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:border-[#227CFF] hover:bg-[#EAF2FF]';
-    if (done) return `${base} border-solid border-[#22C55E] bg-[#22C55E]/4`;
-    if (error) return `${base} border-dashed border-[#EF4444] bg-[#FAFAFA]`;
-    return `${base} border-dashed border-black/14 bg-[#FAFAFA]`;
+    const base = 'group rounded-2xl py-8 px-5 min-h-[170px] flex flex-col items-center justify-center text-center cursor-pointer transition-[background-color,box-shadow,transform] duration-400 ease-(--ease-out) hover:-translate-y-0.5';
+    if (done) return `${base} bg-sx-green-bg shadow-[inset_0_0_0_1.5px_rgba(22,163,74,0.45)]`;
+    if (error) return `${base} wizard-drop is-error`;
+    return `${base} wizard-drop`;
   }
 
   uploadIconClasses(success: unknown): string {
-    return success ? 'w-7 h-7 text-[#22C55E] mb-2.5' : 'w-7 h-7 text-[#94A3B8] mb-2.5';
+    return success ? 'w-7 h-7 text-sx-green mb-2.5' : 'w-7 h-7 text-sx-text-3 mb-2.5';
   }
 
   submitDocuments() {
