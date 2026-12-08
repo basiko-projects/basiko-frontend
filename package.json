@@ -4,7 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "if [ \"$VERCEL_ENV\" = \"preview\" ]; then ng build --configuration sandbox; else ng build --configuration production; fi",
     "build:sandbox": "ng build --configuration sandbox",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
