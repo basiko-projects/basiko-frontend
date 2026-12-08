@@ -43,6 +43,8 @@ export class ElasticScroll implements OnDestroy {
     const content = this.content;
     if (!content) return;
     clearTimeout(this.endTimer);
+    // En su propia capa mientras dura el rebote: mover la capa es barato; sin esto se redibuja toda la página en cada fotograma
+    if (content.style.willChange !== 'transform') content.style.willChange = 'transform';
     content.style.transition = 'none';
     content.style.transform = `translate3d(0, ${-sign * offset}px, 0)`;
 
@@ -50,11 +52,25 @@ export class ElasticScroll implements OnDestroy {
     this.releaseTimer = window.setTimeout(() => this.release(), 60);
   };
 
+  /** Mientras se hace scroll se desactiva el ratón sobre el contenido: así no se repintan los efectos
+   *  :hover de cada fila que pasa por debajo del cursor (es lo que más frena el scroll en tablas largas). */
+  private scrollIdle = 0;
+  private onScroll = () => {
+    if (!this.el.classList.contains('is-scrolling')) this.el.classList.add('is-scrolling');
+    clearTimeout(this.scrollIdle);
+    this.scrollIdle = window.setTimeout(() => this.el.classList.remove('is-scrolling'), 140);
+  };
+
   constructor() {
+    const zone = inject(NgZone);
+    zone.runOutsideAngular(() => this.el.addEventListener('scroll', this.onScroll, { passive: true }));
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const safari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-    if (reduce || safari) return;
-    inject(NgZone).runOutsideAngular(() => this.el.addEventListener('wheel', this.onWheel, { passive: true }));
+    // PRUEBA: rebote desactivado para comprobar si es lo que hace ir el scroll a tirones.
+    // Para volver a activarlo: localStorage.setItem('basiko_bounce', '1') en la consola y recargar.
+    const bounce = localStorage.getItem('basiko_bounce') === '1';
+    if (reduce || safari || !bounce) return;
+    zone.runOutsideAngular(() => this.el.addEventListener('wheel', this.onWheel, { passive: true }));
   }
 
   private get content(): HTMLElement | null { return this.el.firstElementChild as HTMLElement | null; }
@@ -72,11 +88,14 @@ export class ElasticScroll implements OnDestroy {
     this.endTimer = window.setTimeout(() => {
       content.style.transition = '';
       content.style.transform = '';
+      content.style.willChange = '';
     }, 400);
   }
 
   ngOnDestroy() {
     this.el.removeEventListener('wheel', this.onWheel);
+    this.el.removeEventListener('scroll', this.onScroll);
+    clearTimeout(this.scrollIdle);
     clearTimeout(this.releaseTimer);
     clearTimeout(this.endTimer);
   }

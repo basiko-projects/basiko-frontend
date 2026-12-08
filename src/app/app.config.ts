@@ -9,6 +9,7 @@ import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { mockSuppliesInterceptor } from './core/interceptors/mock-supplies.interceptor';
 
 // Formato español en todo el portal: 1.234,56 €, fechas y meses en español
 registerLocaleData(localeEs);
@@ -19,7 +20,7 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'es' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'EUR' },
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, mockSuppliesInterceptor])),
     provideAnimationsAsync(),
     providePrimeNG({
       // Calendarios y textos de PrimeNG en español

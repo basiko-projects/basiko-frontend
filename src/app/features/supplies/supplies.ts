@@ -1,4 +1,6 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/services/auth.service';
+import { ProviderLogoService } from '../../shared/services/provider-logo.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toDateParam } from '../../shared/utils/date-param';
@@ -38,6 +40,147 @@ export class SuppliesComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private confirm = inject(ConfirmationService);
   private msg     = inject(MessageService);
+  private auth    = inject(AuthService);
+  /** Columnas a elegir y vistas guardadas: solo para el administrador */
+  readonly isAdmin = this.auth.isAdmin();
+
+  // ── Columnas disponibles ────────────────────────────────
+  readonly columnCatalog: SupplyColumn[] = [
+    { key: 'user',          label: 'Cliente',            group: 'Cliente', fixed: true },
+    { key: 'dni',           label: 'DNI',                group: 'Cliente' },
+    { key: 'email',         label: 'Email',              group: 'Cliente',   value: s => s.holderEmail },
+    { key: 'phone',         label: 'Teléfono',           group: 'Cliente',   value: s => s.holderPhone },
+    { key: 'iban',          label: 'IBAN',               group: 'Cliente',   value: s => s.holderIban ? '•••• ' + s.holderIban.replace(/\s/g, '').slice(-4) : '' },
+    { key: 'status',        label: 'Estado',             group: 'Contrato',  align: 'center' },
+    { key: 'type',          label: 'Tipo',               group: 'Contrato',  align: 'center' },
+    { key: 'provider',      label: 'Proveedor',          group: 'Contrato',  value: s => this.providerOf(s) },
+    { key: 'product',       label: 'Producto',           group: 'Contrato',  value: s => this.productOf(s) },
+    { key: 'tariff',        label: 'Tarifa',             group: 'Contrato',  value: s => s.tariffCode || s.serviceName },
+    { key: 'cups',          label: 'CUPS',               group: 'Contrato',  value: s => s.cups, mono: true },
+    { key: 'savings',       label: 'Ahorro estimado',    group: 'Contrato',  align: 'right', value: s => s.estimatedSavings != null ? this.eur.format(s.estimatedSavings) : '' },
+    { key: 'holderChange',  label: 'Cambio de titular',  group: 'Contrato',  align: 'center', value: s => s.isHolderChange ? 'Sí' : 'No' },
+    { key: 'activeSupply',  label: 'Suministro previo',  group: 'Contrato',  align: 'center', value: s => s.hasActiveSupply === false ? 'No (alta nueva)' : 'Sí' },
+    { key: 'origin',        label: 'Origen del alta',    group: 'Contrato',  value: s => ({ InvoiceOcr: 'Factura (IA)', ManualStaff: 'Manual' } as Record<string, string>)[s.originFlow] ?? s.originFlow },
+    { key: 'cancelReason',  label: 'Motivo de baja',     group: 'Contrato',  value: s => s.cancellationReason ?? '' },
+    { key: 'address',       label: 'Dirección',          group: 'Dirección', value: s => [s.street, s.floor && s.floor + 'º', s.door].filter(Boolean).join(' ') },
+    { key: 'postalCode',    label: 'Código postal',      group: 'Dirección', value: s => s.postalCode },
+    { key: 'locality',      label: 'Localidad',          group: 'Dirección', value: s => s.locality },
+    { key: 'province',      label: 'Provincia',          group: 'Dirección', value: s => s.province },
+    { key: 'commercial',    label: 'Colaborador',        group: 'Colaborador' },
+    { key: 'userEmail',     label: 'Email del colaborador', group: 'Colaborador', value: s => s.userEmail },
+    { key: 'createdAt',     label: 'Fecha de alta',      group: 'Fechas',    value: s => this.date(s.createdAt) },
+    { key: 'optimizedAt',   label: 'Fecha optimizado',   group: 'Fechas',    value: s => this.date(s.optimizedAt) },
+    { key: 'cancelledAt',   label: 'Fecha de baja',      group: 'Fechas',    value: s => this.date(s.cancelledAt) },
+    { key: 'updatedAt',     label: 'Última actualización', group: 'Fechas',  value: s => this.date(s.updatedAt) },
+  ];
+  readonly columnGroups = ['Cliente', 'Contrato', 'Dirección', 'Colaborador', 'Fechas'];
+  readonly defaultColumns = ['user', 'dni', 'status', 'commercial', 'type'];
+  private eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  private date(v: string | null | undefined) { return v ? new Date(v).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; }
+  // Logo de la compañía (prueba varias direcciones antes de poner las iniciales)
+  private logos = inject(ProviderLogoService);
+  private logoTry = signal<Record<string, number>>({});
+  logoFor(s: Supply): string | null {
+    const key = this.providerOf(s); if (!key) return null;
+    return this.logos.candidates({ providerId: s.providerId, providerName: key })[this.logoTry()[key] ?? 0] ?? null;
+  }
+  logoError(s: Supply) { const k = this.providerOf(s); this.logoTry.update(m => ({ ...m, [k]: (m[k] ?? 0) + 1 })); }
+
+  /** Compañía con la que se tramitó; admite varias formas por si el backend la manda anidada */
+  providerOf(s: Supply): string {
+    const x = s as Supply & { provider?: { name?: string } | string | null; product?: { providerName?: string; provider?: { name?: string } } | null; productProviderName?: string | null };
+    return s.providerName ?? (typeof x.provider === 'string' ? x.provider : x.provider?.name) ?? x.product?.providerName ?? x.product?.provider?.name ?? x.productProviderName ?? '';
+  }
+  productOf(s: Supply): string {
+    const x = s as Supply & { product?: { name?: string } | null };
+    return s.productName ?? x.product?.name ?? '';
+  }
+  colDef(key: string): SupplyColumn | undefined { return this.columnCatalog.find(c => c.key === key); }
+  cell(s: Supply, key: string): string { return this.colDef(key)?.value?.(s) || '—'; }
+
+  /** Columnas que se ven ahora, en orden (Cliente siempre la primera) */
+  columns = signal<string[]>([...this.defaultColumns]);
+  shownColumns = computed(() => this.isAdmin ? this.columns() : this.defaultColumns);
+  hiddenByGroup = computed(() => this.columnGroups.map(g => ({ group: g, cols: this.columnCatalog.filter(c => c.group === g && !c.fixed && !this.columns().includes(c.key)) })).filter(x => x.cols.length));
+  addColumn(key: string) { this.columns.update(c => [...c, key]); }
+  removeColumn(key: string) { if (!this.colDef(key)?.fixed) this.columns.update(c => c.filter(k => k !== key)); }
+  moveColumn(key: string, dir: -1 | 1) {
+    this.columns.update(c => {
+      const i = c.indexOf(key), j = i + dir;
+      if (i < 1 || j < 1 || j >= c.length) return c;   // la 1.ª (Cliente) no se mueve
+      const n = [...c]; [n[i], n[j]] = [n[j], n[i]]; return n;
+    });
+  }
+  resetColumns() { this.columns.set([...(this.activeView()?.columns ?? this.defaultColumns)]); }
+
+  // ── Vistas guardadas (columnas + filtros) ───────────────
+  /** Se guardan en este navegador, por usuario: el servidor todavía no tiene dónde guardarlas */
+  private viewsKey = `basiko_supply_views_${this.auth.userId() ?? 'admin'}`;
+  views = signal<SupplyView[]>(this.readViews());
+  activeViewId = signal<string | null>(localStorage.getItem(this.viewsKey + '_active'));
+  activeView = computed(() => this.views().find(v => v.id === this.activeViewId()) ?? null);
+  /** Se fuerza a recalcular «hay cambios» cuando cambian los filtros (no son signals) */
+  private filtersTick = signal(0);
+  isDirty = computed(() => {
+    this.filtersTick();
+    const base = this.activeView() ?? { columns: this.defaultColumns, filters: {} as SupplyViewFilters };
+    return JSON.stringify(base.columns) !== JSON.stringify(this.columns()) || JSON.stringify(this.normFilters(base.filters)) !== JSON.stringify(this.currentFilters());
+  });
+  private readViews(): SupplyView[] { try { return JSON.parse(localStorage.getItem(this.viewsKey) || '[]'); } catch { return []; } }
+  private persistViews() { localStorage.setItem(this.viewsKey, JSON.stringify(this.views())); }
+  private currentFilters(): SupplyViewFilters {
+    return this.normFilters({ status: this.filterStatus, category: this.filterCategory, dateFrom: this.dateFrom ? toDateParam(this.dateFrom) : null, dateTo: this.dateTo ? toDateParam(this.dateTo) : null });
+  }
+  private normFilters(f: SupplyViewFilters): SupplyViewFilters {
+    return { status: f.status ?? null, category: f.category ?? null, dateFrom: f.dateFrom ?? null, dateTo: f.dateTo ?? null };
+  }
+  applyView(v: SupplyView | null) {
+    this.activeViewId.set(v?.id ?? null);
+    if (v) localStorage.setItem(this.viewsKey + '_active', v.id); else localStorage.removeItem(this.viewsKey + '_active');
+    this.columns.set([...(v?.columns ?? this.defaultColumns)]);
+    const f = this.normFilters(v?.filters ?? {});
+    this.filterStatus = f.status as SupplyStatus | null;
+    this.filterCategory = f.category as CategoryCode | null;
+    this.dateFrom = f.dateFrom ? new Date(f.dateFrom + 'T00:00:00') : null;
+    this.dateTo = f.dateTo ? new Date(f.dateTo + 'T00:00:00') : null;
+    this.search();
+  }
+  /** Guarda los cambios en la vista abierta */
+  saveView() {
+    const id = this.activeViewId(); if (!id) return;
+    this.views.update(vs => vs.map(v => v.id === id ? { ...v, columns: [...this.columns()], filters: this.currentFilters() } : v));
+    this.persistViews(); this.filtersTick.update(n => n + 1);
+    this.msg.add({ severity: 'success', summary: 'Vista guardada', detail: this.activeView()?.name });
+  }
+  // Ventanita para poner nombre (nueva vista o renombrar)
+  nameMode = signal<'new' | 'rename'>('new');
+  viewName = '';
+  openNamePop(ev: Event, pop: Popover, mode: 'new' | 'rename') {
+    this.nameMode.set(mode);
+    this.viewName = mode === 'rename' ? (this.activeView()?.name ?? '') : '';
+    pop.toggle(ev);
+  }
+  confirmName(pop: Popover) {
+    const name = this.viewName.trim(); if (!name) return;
+    if (this.nameMode() === 'rename') {
+      const id = this.activeViewId();
+      this.views.update(vs => vs.map(v => v.id === id ? { ...v, name } : v));
+    } else {
+      const v: SupplyView = { id: 'v' + Date.now().toString(36), name, columns: [...this.columns()], filters: this.currentFilters() };
+      this.views.update(vs => [...vs, v]);
+      this.activeViewId.set(v.id); localStorage.setItem(this.viewsKey + '_active', v.id);
+      this.msg.add({ severity: 'success', summary: 'Vista creada', detail: name });
+    }
+    this.persistViews(); pop.hide();
+  }
+  deleteView() {
+    const v = this.activeView(); if (!v) return;
+    this.confirm.confirm({
+      header: 'Eliminar vista', message: `¿Eliminar la vista «${v.name}»? Los suministros no se ven afectados.`,
+      acceptLabel: 'Eliminar', rejectLabel: 'Cancelar', acceptButtonStyleClass: 'p-button-danger',
+      accept: () => { this.views.update(vs => vs.filter(x => x.id !== v.id)); this.persistViews(); this.applyView(null); },
+    });
+  }
 
   items:      Supply[] = [];
   total       = 0;
@@ -85,6 +228,8 @@ export class SuppliesComponent implements OnInit {
           { header: 'Estado',          value: s => this.statusLabel(s.status),   width: 22 },
           { header: 'Colaborador',     value: s => s.userFullName,               width: 24 },
           { header: 'Tipo',            value: s => this.typeLabel(s.serviceType), width: 10 },
+          { header: 'Proveedor',       value: s => this.providerOf(s),           width: 18 },
+          { header: 'Producto',        value: s => this.productOf(s),            width: 22 },
           { header: 'Tarifa',          value: s => s.tariffCode || s.serviceName, width: 22 },
           { header: 'Email',           value: s => s.holderEmail,                width: 28 },
           { header: 'Teléfono',        value: s => s.holderPhone,                width: 14 },
@@ -127,14 +272,13 @@ export class SuppliesComponent implements OnInit {
   dateTo:   Date | null = null;
 
   get tableColumns(): DataTableColumn[] {
-    return [
-      { key: 'user',       label: 'Cliente' },
-      { key: 'dni',        label: 'DNI' },
-      { key: 'status',     label: 'Estado',      align: 'center', filterIcon: true, filterActive: this.filterStatus !== null },
-      { key: 'commercial', label: 'Colaborador' },
-      { key: 'type',       label: 'Tipo',        align: 'center', filterIcon: true, filterActive: this.filterCategory !== null },
-      { key: 'detail',  label: '',           align: 'center', width: '60px' },
-    ];
+    const cols: DataTableColumn[] = this.shownColumns().map(k => {
+      const d = this.colDef(k)!;
+      if (k === 'status') return { key: k, label: d.label, align: 'center', filterIcon: true, filterActive: this.filterStatus !== null };
+      if (k === 'type')   return { key: k, label: d.label, align: 'center', filterIcon: true, filterActive: this.filterCategory !== null };
+      return { key: k, label: d.label, align: d.align };
+    });
+    return [...cols, { key: 'detail', label: '', align: 'center', width: '60px' }];
   }
 
   statusOpts = [
@@ -155,9 +299,14 @@ export class SuppliesComponent implements OnInit {
   ngOnInit() {
     // Los filtros pueden venir del menú lateral (?status=…&type=…)
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(q => {
+      // El administrador vuelve a la última vista que tenía abierta, salvo que el enlace traiga sus propios filtros
+      const fromLink = q.has('status') || q.has('type');
+      if (this.isAdmin && !fromLink && this.activeView()) { this.applyView(this.activeView()); return; }
+      if (this.isAdmin && !this.activeView()) this.activeViewId.set(null);
       this.filterStatus   = (q.get('status') as SupplyStatus | null) ?? null;
       this.filterCategory = (q.get('type') as CategoryCode | null) ?? null;
       this.page = 1;
+      this.filtersTick.update(n => n + 1);
       this.load();
     });
   }
@@ -182,7 +331,7 @@ export class SuppliesComponent implements OnInit {
     });
   }
 
-  search() { this.page = 1; this.load(); }
+  search() { this.page = 1; this.filtersTick.update(n => n + 1); this.load(); }
   clear()  { this.filterStatus = null; this.filterCategory = null; this.dateFrom = null; this.dateTo = null; this.search(); }
 
   openDetail(s: Supply) {
@@ -309,3 +458,17 @@ export class SuppliesComponent implements OnInit {
     });
   }
 }
+
+export interface SupplyColumn {
+  key: string;
+  label: string;
+  group: string;
+  align?: 'left' | 'center' | 'right';
+  /** Cliente no se puede quitar ni mover */
+  fixed?: boolean;
+  mono?: boolean;
+  /** Texto de la celda para las columnas simples (las de Cliente, DNI, Estado, Colaborador y Tipo tienen su propio diseño) */
+  value?: (s: Supply) => string;
+}
+export interface SupplyViewFilters { status?: string | null; category?: string | null; dateFrom?: string | null; dateTo?: string | null; }
+export interface SupplyView { id: string; name: string; columns: string[]; filters: SupplyViewFilters; }

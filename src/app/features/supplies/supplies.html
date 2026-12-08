@@ -29,6 +29,35 @@
   <a dtActions routerLink="/new-supply" class="sx-btn h-10! px-5! text-[0.86rem]! no-underline inline-flex items-center gap-1.5">
     <app-icon name="plus" svgClass="w-4 h-4" /> Nuevo suministro
   </a>
+
+  <!-- Vistas y columnas (solo administrador) -->
+  @if (isAdmin) {
+  <div dtToolbar class="sv-bar">
+    <div class="sv-tabs" role="tablist" aria-label="Vistas">
+      <button type="button" role="tab" class="sv-tab" [class.is-on]="!activeViewId()" [attr.aria-selected]="!activeViewId()" (click)="applyView(null)">Todos</button>
+      @for (v of views(); track v.id) {
+      <button type="button" role="tab" class="sv-tab" [class.is-on]="activeViewId() === v.id" [attr.aria-selected]="activeViewId() === v.id" (click)="applyView(v)">{{ v.name }}</button>
+      }
+      @if (activeView()) {
+      <button type="button" class="sv-icon" title="Opciones de la vista" aria-label="Opciones de la vista" (click)="viewMenu.toggle($event)"><app-icon name="ellipsis-horizontal" svgClass="w-4 h-4" /></button>
+      }
+      <button type="button" class="sv-add" (click)="openNamePop($event, namePop, 'new')"><app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nueva vista</button>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap justify-end">
+      @if (isDirty()) {
+      <span class="sv-dirty">Cambios sin guardar</span>
+      @if (activeView()) {
+      <button type="button" class="sv-btn sv-btn--primary" (click)="saveView()">Guardar vista</button>
+      } @else {
+      <button type="button" class="sv-btn sv-btn--primary" (click)="openNamePop($event, namePop, 'new')">Guardar como vista</button>
+      }
+      }
+      <button type="button" class="sv-btn" (click)="colsPop.toggle($event)">
+        <app-icon name="adjustments-horizontal" svgClass="w-4 h-4" /> Columnas <span class="sv-count">{{ columns().length }}</span>
+      </button>
+    </div>
+  </div>
+  }
   <button dtFooterAction type="button" (click)="exportExcel()" [disabled]="exporting() || loading() || !total"
     class="inline-flex items-center gap-1.5 h-8 px-3.5 mr-2 rounded-full border-none bg-(--sx-raised) text-[0.8rem] font-medium text-sx-text cursor-pointer shadow-[inset_0_0_0_1px_var(--sx-border)] transition-[background-color,box-shadow,transform] duration-200 enabled:hover:bg-sx-surface-2 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
     title="Descargar en Excel los suministros con los filtros actuales">
@@ -38,63 +67,158 @@
 
 <!-- Filter popovers -->
 <p-popover #tipoPop>
-  <div class="flex flex-col gap-2.5 p-1 min-w-50">
-    <span class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Tipo de servicio</span>
+  <div class="flex flex-col gap-2.5 w-60">
+    <span class="text-[0.9rem] font-semibold text-sx-text">Tipo de servicio</span>
     <p-select [options]="categoryOpts" [(ngModel)]="filterCategory" optionLabel="label" optionValue="value"
       placeholder="Todos" [showClear]="true" (onChange)="search(); tipoPop.hide()" />
   </div>
 </p-popover>
 
 <p-popover #estadoPop>
-  <div class="flex flex-col gap-2.5 p-1 min-w-50">
-    <span class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Estado</span>
+  <div class="flex flex-col gap-2.5 w-60">
+    <span class="text-[0.9rem] font-semibold text-sx-text">Estado</span>
     <p-select [options]="statusOpts" [(ngModel)]="filterStatus" optionLabel="label" optionValue="value"
       placeholder="Todos" [showClear]="true" (onChange)="search(); estadoPop.hide()" />
   </div>
 </p-popover>
 
 <p-popover #fechaPop>
-  <div class="flex flex-col gap-2.5 p-1 min-w-55">
-    <span class="text-[0.72rem] font-semibold uppercase tracking-wide text-sx-text-3">Rango de fechas</span>
-    <p-datepicker [(ngModel)]="dateFrom" placeholder="Desde" dateFormat="dd/mm/yy" [showIcon]="true" />
-    <p-datepicker [(ngModel)]="dateTo" placeholder="Hasta" dateFormat="dd/mm/yy" [showIcon]="true" />
+  <div class="flex flex-col gap-3 w-72">
+    <span class="text-[0.9rem] font-semibold text-sx-text">Fecha de alta</span>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-[0.76rem] font-medium text-sx-text-2">Desde</span>
+      <p-datepicker [(ngModel)]="dateFrom" placeholder="dd/mm/aaaa" dateFormat="dd/mm/yy" [showIcon]="true" iconDisplay="input" appendTo="body" styleClass="w-full" />
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-[0.76rem] font-medium text-sx-text-2">Hasta</span>
+      <p-datepicker [(ngModel)]="dateTo" placeholder="dd/mm/aaaa" dateFormat="dd/mm/yy" [showIcon]="true" iconDisplay="input" appendTo="body" styleClass="w-full" />
+    </label>
     <div class="flex justify-end gap-2 mt-1">
-      <button type="button"
-        class="py-1.5 px-3.5 rounded-full text-[0.8rem] font-medium cursor-pointer bg-transparent border border-sx-border text-sx-text-2 hover:bg-sx-surface-2 transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
-        (click)="clear(); fechaPop.hide()">Limpiar</button>
-      <button type="button"
-        class="py-1.5 px-3.5 rounded-full text-[0.8rem] font-medium cursor-pointer bg-sx-primary border border-sx-primary-btn text-white hover:bg-sx-primary-btn transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
-        (click)="search(); fechaPop.hide()">Aplicar</button>
+      <button type="button" class="sv-btn" (click)="clear(); fechaPop.hide()">Limpiar</button>
+      <button type="button" class="sv-btn sv-btn--primary" (click)="search(); fechaPop.hide()">Aplicar</button>
     </div>
+  </div>
+</p-popover>
+
+
+<!-- Columnas: las que se ven (ordenables) y las que se pueden añadir -->
+<p-popover #colsPop>
+  <div class="sv-cols">
+    <div class="flex items-center justify-between gap-3">
+      <span class="text-[0.9rem] font-semibold text-sx-text">Columnas</span>
+      <button type="button" class="sv-link" (click)="resetColumns()">Restablecer</button>
+    </div>
+    <span class="sv-cols-label">En la tabla</span>
+    <div class="flex flex-col gap-1">
+      @for (k of columns(); track k; let i = $index, last = $last) {
+      @let d = colDef(k);
+      <div class="sv-col-row">
+        <span class="flex-1 min-w-0 truncate">{{ d?.label }}</span>
+        @if (d?.fixed) { <span class="text-[0.7rem] text-sx-text-3">Fija</span> }
+        @else {
+        <button type="button" class="sv-mini" [disabled]="i <= 1" (click)="moveColumn(k, -1)" aria-label="Subir"><app-icon name="arrow-up" svgClass="w-3 h-3" /></button>
+        <button type="button" class="sv-mini" [disabled]="last" (click)="moveColumn(k, 1)" aria-label="Bajar"><app-icon name="arrow-down" svgClass="w-3 h-3" /></button>
+        <button type="button" class="sv-mini sv-mini--x" (click)="removeColumn(k)" aria-label="Quitar"><app-icon name="x-mark" svgClass="w-3 h-3" /></button>
+        }
+      </div>
+      }
+    </div>
+    @if (hiddenByGroup().length) {
+    <span class="sv-cols-label mt-2">Añadir</span>
+    <div class="sv-cols-add">
+      @for (g of hiddenByGroup(); track g.group) {
+      <span class="sv-group">{{ g.group }}</span>
+      <div class="flex flex-wrap gap-1.5">
+        @for (c of g.cols; track c.key) {
+        <button type="button" class="sv-chip" (click)="addColumn(c.key)"><app-icon name="plus" svgClass="w-3 h-3" /> {{ c.label }}</button>
+        }
+      </div>
+      }
+    </div>
+    }
+  </div>
+</p-popover>
+
+<!-- Nombre de la vista (nueva o renombrar) -->
+<p-popover #namePop>
+  <form class="flex flex-col gap-3 p-1 w-64" (submit)="$event.preventDefault(); confirmName(namePop)">
+    <span class="text-[0.9rem] font-semibold text-sx-text">{{ nameMode() === 'rename' ? 'Renombrar vista' : 'Nueva vista' }}</span>
+    @if (nameMode() === 'new') { <span class="text-[0.78rem] text-sx-text-2 -mt-1.5">Guarda las columnas y los filtros que tienes ahora.</span> }
+    <input class="sv-input" [(ngModel)]="viewName" name="viewName" placeholder="Por ejemplo: Pendientes de gas" maxlength="40" autofocus />
+    <div class="flex justify-end gap-2">
+      <button type="button" class="sv-btn" (click)="namePop.hide()">Cancelar</button>
+      <button type="submit" class="sv-btn sv-btn--primary" [disabled]="!viewName.trim()">{{ nameMode() === 'rename' ? 'Guardar' : 'Crear vista' }}</button>
+    </div>
+  </form>
+</p-popover>
+
+<!-- Opciones de la vista abierta -->
+<p-popover #viewMenu>
+  <div class="ua-menu">
+    <button type="button" class="ua-item" (click)="viewMenu.hide(); openNamePop($event, namePop, 'rename')"><app-icon name="pencil" svgClass="w-4 h-4" /> Renombrar</button>
+    <div class="ua-menu-sep"></div>
+    <button type="button" class="ua-item ua-item--danger" (click)="viewMenu.hide(); deleteView()"><app-icon name="trash" svgClass="w-4 h-4" /> Eliminar vista</button>
   </div>
 </p-popover>
 
 <!-- Row template -->
 <ng-template #rowTpl let-s>
-  <td class="align-middle text-sm font-medium text-sx-text">
-    <span class="flex items-center gap-3 min-w-0">
-      <span class="dt-avatar bg-sx-surface-2 text-sx-text-2">{{ initials(s.holderName) }}</span>
-      <span class="font-medium text-sm block max-w-55 whitespace-nowrap overflow-hidden text-ellipsis" [title]="s.holderName">{{ s.holderName }}</span>
-    </span>
-  </td>
-  <td class="align-middle text-sm font-medium text-sx-text"><span class="font-mono text-[0.82rem] text-sx-text-2">{{ s.holderDni || '—' }}</span></td>
-  <td class="align-middle text-sm font-medium text-sx-text text-center">
-    <span class="inline-flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full shrink-0" [style.background]="statusDot(s.status)"></span>
-      <select class="dt-status-plain" [ngModel]="s.status" aria-label="Estado"
-        [disabled]="s.status === 'Cancelled' || completingId() === s.id || cancellingId() === s.id"
-        (ngModelChange)="onStatusChange(s, $event)">
-        @for (o of statusSelectOptions(s.status); track o.value) {
-        <option [ngValue]="o.value">{{ o.label }}</option>
-        }
-      </select>
-      <app-icon name="chevron-down" svgClass="w-3 h-3 text-sx-text-3 -ml-1" />
-    </span>
-  </td>
-  <td class="align-middle text-sm font-medium"><span class="text-sx-text-3">{{ s.userFullName || '—' }}</span></td>
-  <td class="align-middle text-sm font-medium text-center">
-    <span class="inline-flex items-center gap-1.5 text-[0.82rem] text-sx-text-2"><app-icon [name]="typeIcon(s.serviceType)" svgClass="w-4 h-4" />{{ typeLabel(s.serviceType) }}</span>
-  </td>
+  @for (k of shownColumns(); track k) {
+  @switch (k) {
+  @case ('user') {
+      <td class="align-middle text-sm font-medium text-sx-text">
+        <span class="flex items-center gap-3 min-w-0">
+          <span class="dt-avatar bg-sx-surface-2 text-sx-text-2">{{ initials(s.holderName) }}</span>
+          <span class="font-medium text-sm block max-w-55 whitespace-nowrap overflow-hidden text-ellipsis" [title]="s.holderName">{{ s.holderName }}</span>
+        </span>
+      </td>
+  }
+  @case ('dni') {
+      <td class="align-middle text-sm font-medium text-sx-text"><span class="font-mono text-[0.82rem] text-sx-text-2">{{ s.holderDni || '—' }}</span></td>
+  }
+  @case ('status') {
+      <td class="align-middle text-sm font-medium text-sx-text text-center">
+        <span class="inline-flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full shrink-0" [style.background]="statusDot(s.status)"></span>
+          <select class="dt-status-plain" [ngModel]="s.status" aria-label="Estado"
+            [disabled]="s.status === 'Cancelled' || completingId() === s.id || cancellingId() === s.id"
+            (ngModelChange)="onStatusChange(s, $event)">
+            @for (o of statusSelectOptions(s.status); track o.value) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+            }
+          </select>
+          <app-icon name="chevron-down" svgClass="w-3 h-3 text-sx-text-3 -ml-1" />
+        </span>
+      </td>
+  }
+  @case ('commercial') {
+      <td class="align-middle text-sm font-medium"><span class="text-sx-text-3">{{ s.userFullName || '—' }}</span></td>
+  }
+  @case ('type') {
+      <td class="align-middle text-sm font-medium text-center">
+        <span class="inline-flex items-center gap-1.5 text-[0.82rem] text-sx-text-2"><app-icon [name]="typeIcon(s.serviceType)" svgClass="w-4 h-4" />{{ typeLabel(s.serviceType) }}</span>
+      </td>
+  }
+  @case ('provider') {
+    @let pv = providerOf(s);
+    <td class="align-middle text-sm text-sx-text-2 whitespace-nowrap">
+      @if (pv) {
+      <span class="inline-flex items-center gap-2">
+        <span class="ps-logo">
+          @if (logoFor(s); as src) { <img [src]="src" [alt]="pv" (error)="logoError(s)" /> }
+          @else { <span class="ps-logo-initials">{{ initials(pv) }}</span> }
+        </span>
+        {{ pv }}
+      </span>
+      } @else { — }
+    </td>
+  }
+  @default {
+    @let d = colDef(k);
+    <td class="align-middle text-sm text-sx-text-2 whitespace-nowrap" [class.font-mono]="d?.mono" [class.text-[0.82rem]]="d?.mono" [style.textAlign]="d?.align ?? 'left'">{{ cell(s, k) }}</td>
+  }
+  }
+  }
   <td class="align-middle text-sm font-medium text-center">
     <div class="flex items-center justify-center gap-1">
       <button

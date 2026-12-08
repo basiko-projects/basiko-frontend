@@ -1222,3 +1222,64 @@ main router-outlet + * { display: block; }
 .cp-pct { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; color: var(--sx-green); background: rgba(34,197,120,0.14); }
 .cp-pct.is-bad { color: var(--sx-red); background: rgba(220,53,69,0.12); }
 .cp-product { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--sx-border); }
+
+/* ── Suministros: vistas y columnas (admin) ── */
+.sv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: -6px 0 16px; }
+.sv-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.sv-tab { height: 32px; padding: 0 14px; border: none; border-radius: 999px; background: transparent; color: var(--sx-text-2); font: inherit; font-size: 0.83rem; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color 0.2s, color 0.2s; }
+.sv-tab:hover { color: var(--sx-text); background: var(--sx-surface-2); }
+.sv-tab.is-on { background: var(--sx-text); color: #fff; }
+.sv-icon { width: 30px; height: 30px; border: none; border-radius: 999px; background: transparent; color: var(--sx-text-3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.sv-icon:hover { background: var(--sx-surface-2); color: var(--sx-text); }
+.sv-add { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: var(--sx-primary-text); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.sv-add:hover { background: var(--sx-primary-bg); }
+.sv-dirty { font-size: 0.78rem; color: var(--sx-text-3); margin-right: 2px; }
+.sv-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border: none; border-radius: 999px; background: var(--sx-raised, #fff); color: var(--sx-text); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; box-shadow: inset 0 0 0 1px var(--sx-border); transition: background-color 0.2s, transform 0.2s; }
+.sv-btn:hover:not(:disabled) { background: var(--sx-surface-2); }
+.sv-btn:active:not(:disabled) { transform: scale(0.97); }
+.sv-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sv-btn--primary { background: var(--sx-primary); color: #fff; box-shadow: none; }
+.sv-btn--primary:hover:not(:disabled) { background: var(--sx-primary-btn); }
+.sv-count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--sx-surface-2); font-size: 0.72rem; font-weight: 600; color: var(--sx-text-2); }
+.sv-cols { display: flex; flex-direction: column; gap: 8px; width: 300px; max-height: min(70vh, 560px); overflow-y: auto; padding: 4px; }
+.sv-cols-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sx-text-3); }
+.sv-col-row { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 6px 0 12px; border-radius: 10px; background: var(--sx-surface-2); font-size: 0.83rem; font-weight: 500; color: var(--sx-text); }
+.sv-mini { width: 24px; height: 24px; border: none; border-radius: 7px; background: transparent; color: var(--sx-text-3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.sv-mini:hover:not(:disabled) { background: #fff; color: var(--sx-text); }
+.sv-mini:disabled { opacity: 0.3; cursor: default; }
+.sv-mini--x:hover:not(:disabled) { color: var(--sx-red); }
+.sv-cols-add { display: flex; flex-direction: column; gap: 6px; }
+.sv-group { font-size: 0.74rem; font-weight: 600; color: var(--sx-text-2); margin-top: 4px; }
+.sv-chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: none; border-radius: 999px; background: #fff; color: var(--sx-text-2); font: inherit; font-size: 0.78rem; font-weight: 500; cursor: pointer; box-shadow: inset 0 0 0 1px var(--sx-border); transition: color 0.15s, box-shadow 0.15s, background-color 0.15s; }
+.sv-chip:hover { color: var(--sx-primary-text); background: var(--sx-primary-bg); box-shadow: inset 0 0 0 1px var(--sx-primary-line); }
+.sv-link { padding: 0; border: none; background: none; font: inherit; font-size: 0.78rem; font-weight: 500; color: var(--sx-primary-text); cursor: pointer; }
+.sv-link:hover { text-decoration: underline; }
+.sv-input { height: 38px; padding: 0 12px; border: none; border-radius: 10px; background: var(--sx-surface-2); font: inherit; font-size: 0.86rem; color: var(--sx-text); outline: none; box-shadow: inset 0 0 0 1px var(--sx-border); }
+.sv-input:focus { background: #fff; box-shadow: inset 0 0 0 1px var(--sx-primary-line), 0 0 0 4px var(--sx-primary-bg); }
+
+/* ── Recuadros emergentes (p-popover): mismo aspecto que menús y ventanas del portal ── */
+.p-popover {
+  border: none !important;
+  border-radius: 18px !important;
+  background: var(--sx-surface, #fff) !important;
+  box-shadow: 0 0 0 1px rgba(10, 20, 40, 0.06), 0 24px 60px -20px rgba(10, 20, 40, 0.28), 0 8px 20px -12px rgba(10, 20, 40, 0.18) !important;
+  overflow: hidden;
+}
+.p-popover::before, .p-popover::after { display: none !important; }
+.p-popover.p-popover-flipped { margin-top: -10px !important; }
+.p-popover:not(.p-popover-flipped) { margin-top: 10px !important; }
+.p-popover-content { padding: 16px !important; }
+/* Menús de acciones (···): más compactos */
+.p-popover-content:has(> .ua-menu) { padding: 6px !important; }
+/* Selector de columnas: el scroll va por dentro, con aire a los lados */
+.p-popover-content:has(> .sv-cols) { padding: 0 !important; }
+.sv-cols { padding: 16px 18px !important; scrollbar-width: thin; }
+.p-popover .p-datepicker { width: 100%; }
+.p-popover .p-datepicker .p-datepicker-input { width: 100%; height: 40px; font-size: 0.86rem !important; }
+
+/* ── Scroll más fluido ──
+   1) Mientras se desplaza, el contenido no responde al ratón: no se repintan los :hover de las filas.
+   2) El contenedor de scroll va en su propia capa de la tarjeta gráfica.
+   (No se pone will-change: transform en el contenido: atraparía las ventanas emergentes con position: fixed.) */
+main.is-scrolling > * { pointer-events: none; }
+main[appelasticscroll], main.overflow-y-auto { will-change: scroll-position; }

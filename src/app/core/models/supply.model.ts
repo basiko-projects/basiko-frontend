@@ -40,6 +40,12 @@ export interface Supply {
   province:             string;
   locality:             string;
   estimatedSavings:     number;
+  /* Producto y compañía con la que se tramitó. No están en la documentación del listado: se leen de forma
+     defensiva (undefined si el backend no los manda todavía). */
+  productId?:           number | null;
+  productName?:         string | null;
+  providerId?:          string | null;
+  providerName?:        string | null;
   status:               SupplyStatus;
   originFlow:           string;
   comparisonHistoryId:  string | null;
