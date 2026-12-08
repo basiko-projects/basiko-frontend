@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://api.apoloenergies.es/suminex/api',
+  apiUrl: 'https://sandbox-api.basiko.es/api',
 };

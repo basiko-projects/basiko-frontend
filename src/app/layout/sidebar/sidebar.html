@@ -55,6 +55,27 @@
     }
     }
 
+    <!-- Sección Colaborador (solo Collaborator) -->
+    @if (auth.isCollaborator()) {
+    <p class="text-[11px] font-semibold text-[#94A3B8] uppercase tracking-wide pt-3 px-3 pb-1 m-0">Colaborador</p>
+    @for (item of collaboratorItems; track item.route) {
+    <a [routerLink]="item.route" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{exact: true}"
+      [class]="navItemClasses(rla.isActive)">
+      <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-transparent transition-colors">
+        @if (item.iconSet === 'hero') {
+        <app-icon [name]="asIconName(item.icon)" [svgClass]="navIconClasses(rla.isActive)" />
+        } @else {
+        <i [class]="'pi ' + item.icon + ' ' + navIconClasses(rla.isActive)"></i>
+        }
+      </span>
+      <span class="flex-1">{{ item.label }}</span>
+      @if (item.badge) {
+      <span [class]="navBadgeClasses(rla.isActive)">{{ item.badge }}</span>
+      }
+    </a>
+    }
+    }
+
   </nav>
 
   <!-- Help box -->

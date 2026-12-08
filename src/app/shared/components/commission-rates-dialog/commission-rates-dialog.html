@@ -1,0 +1,49 @@
+<p-dialog [visible]="true" [header]="'Comisión por servicio · ' + userName" [modal]="true"
+  [style]="{ width: '480px' }" [draggable]="false" [closable]="true" (onHide)="closed.emit()">
+
+  @if (loading()) {
+  <div class="flex items-center justify-center gap-2 py-8 text-sx-text-3 text-[0.85rem]">
+    <app-basiko-loader [size]="16" /> Cargando...
+  </div>
+  } @else {
+
+  @if (loadError) {
+  <div class="flex items-center gap-2 py-2.5 px-3 mb-3.5 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.82rem]">
+    <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
+    <span>{{ loadError }}</span>
+  </div>
+  }
+
+  <div class="flex flex-col gap-3">
+    @for (row of rows; track row.serviceType) {
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center gap-3">
+        <span class="w-18 shrink-0 text-[0.85rem] font-semibold text-sx-text">{{ row.label }}</span>
+        <div class="flex-1 flex items-center gap-1.5">
+          <span class="text-sx-text-3 text-[0.85rem]">€</span>
+          <input pInputText type="number" min="0" step="0.01" [(ngModel)]="row.amount" class="w-full" />
+        </div>
+        @if (maxFor(row.serviceType) !== null) {
+        <span class="shrink-0 text-[0.68rem] text-sx-text-3 whitespace-nowrap">máx. {{ maxFor(row.serviceType) }}€</span>
+        }
+        <button type="button"
+          class="shrink-0 w-20 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg border-none bg-sx-primary-btn text-white text-[0.78rem] font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:bg-sx-primary"
+          [disabled]="row.saving" (click)="save(row)">
+          @if (row.saving) {
+          <app-basiko-loader [size]="12" [onColor]="true" />
+          } @else if (row.saved) {
+          <app-icon name="check" svgClass="w-3.5 h-3.5" />
+          } @else {
+          Guardar
+          }
+        </button>
+      </div>
+      @if (row.error) {
+      <span class="text-[0.74rem] text-sx-red pl-[4.9rem]">{{ row.error }}</span>
+      }
+    </div>
+    }
+  </div>
+  }
+
+</p-dialog>

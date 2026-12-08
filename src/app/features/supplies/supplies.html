@@ -193,6 +193,45 @@
       }
     }
 
+    <!-- Estado de contrato en Gana — consulta en vivo manual, dispara un efecto secundario en el backend (ver TS) -->
+    <div class="flex items-center gap-2.5 py-2.5 px-3 mx-7 mt-4 rounded-lg bg-sx-surface-2 border border-sx-border text-[0.82rem] flex-wrap">
+      @if (loadingGanaContractStatus()) {
+      <app-basiko-loader [size]="14" />
+      <span class="text-sx-text-3">Consultando estado en Gana (puede tardar unos segundos)...</span>
+      } @else if (ganaContractStatus(); as g) {
+      <app-icon name="bolt" svgClass="w-4 h-4 text-sx-text-3 shrink-0" />
+      <span class="font-semibold text-sx-text">{{ g.statusName }}</span>
+      @if (!g.isSigned) {
+      <span [class]="ganaBadgeClasses('pending')">Pendiente de firma</span>
+      } @else if (!g.activatedAt) {
+      <span [class]="ganaBadgeClasses('signed')">Firmado, pendiente de activación</span>
+      } @else {
+      <span [class]="ganaBadgeClasses('active')">Activo desde {{ g.activatedAt | date:'dd/MM/yyyy' }}</span>
+      }
+      <button type="button"
+        class="ml-auto inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 text-[0.76rem] font-semibold cursor-pointer whitespace-nowrap hover:border-sx-primary hover:text-sx-primary"
+        (click)="checkGanaContractStatus()">
+        <app-icon name="arrow-path" svgClass="w-3.5 h-3.5" /> Actualizar
+      </button>
+      } @else if (ganaContractStatusChecked()) {
+      <app-icon name="information-circle" svgClass="w-4 h-4 text-sx-text-3 shrink-0" />
+      <span class="text-sx-text-3 flex-1">Sin información de Gana todavía</span>
+      <button type="button"
+        class="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 text-[0.76rem] font-semibold cursor-pointer whitespace-nowrap hover:border-sx-primary hover:text-sx-primary"
+        (click)="checkGanaContractStatus()">
+        <app-icon name="arrow-path" svgClass="w-3.5 h-3.5" /> Reintentar
+      </button>
+      } @else {
+      <app-icon name="bolt" svgClass="w-4 h-4 text-sx-text-3 shrink-0" />
+      <span class="text-sx-text-3 flex-1">Estado de contrato en Gana</span>
+      <button type="button"
+        class="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border-none bg-sx-primary-btn text-white text-[0.78rem] font-semibold cursor-pointer whitespace-nowrap hover:bg-sx-primary"
+        (click)="checkGanaContractStatus()">
+        <app-icon name="magnifying-glass" svgClass="w-3.5 h-3.5" /> Consultar estado en Gana
+      </button>
+      }
+    </div>
+
     <div class="py-6 px-7 pb-7 flex flex-col gap-6">
 
       <div class="flex flex-wrap gap-px bg-sx-border border border-sx-border rounded-lg overflow-hidden">

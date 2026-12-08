@@ -41,6 +41,11 @@
   <td class="py-3.5 px-6 align-middle text-sx-text-2 text-[0.82rem]">{{ p.createdAt | date:'dd/MM/yyyy' }}</td>
   <td class="py-3.5 px-6 pr-12 align-middle text-center">
     <div class="flex justify-center gap-1">
+      @if (p.externalIntegrationCode) {
+      <button class="w-8 h-8 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2" (click)="openCredentials(p)" title="Credenciales">
+        <app-icon name="key" svgClass="w-4 h-4" />
+      </button>
+      }
       <button class="w-8 h-8 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2" (click)="edit(p)" title="Editar">
         <app-icon name="pencil" svgClass="w-4 h-4" />
       </button>
@@ -92,6 +97,77 @@
     <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="dialogVisible = false" />
     <p-button [label]="isEdit ? 'Guardar cambios' : 'Crear proveedor'" icon="pi pi-check" [loading]="saving()"
       (onClick)="save()">
+      <ng-template pTemplate="loadingicon">
+        <app-basiko-loader [size]="14" [onColor]="true" />
+      </ng-template>
+    </p-button>
+  </ng-template>
+</p-dialog>
+
+<!-- Credenciales de la integración externa -->
+<p-dialog [(visible)]="credDialogVisible" [header]="'Credenciales · ' + (credTarget?.name ?? '')" [modal]="true"
+  [style]="{width:'440px'}" [draggable]="false">
+
+  @if (credLoading()) {
+  <div class="flex items-center justify-center gap-2 py-8 text-sx-text-3 text-[0.85rem]">
+    <app-basiko-loader [size]="16" /> Cargando...
+  </div>
+  } @else {
+
+  @if (credLoadError) {
+  <div class="flex items-center gap-2 py-2.5 px-3 mb-3.5 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.82rem]">
+    <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
+    <span>{{ credLoadError }}</span>
+  </div>
+  }
+
+  @if (credStatus(); as s) {
+  <div class="flex flex-col gap-0.5 mb-4 py-3 px-3.5 rounded-lg bg-sx-surface-2 border border-sx-border-2">
+    @if (s.username) {
+    <span class="text-[0.82rem] text-sx-text">{{ s.username }}</span>
+    } @else {
+    <span class="text-[0.82rem] text-sx-text-3">Sin configurar (usando valores por defecto del servidor)</span>
+    }
+    @if (s.updatedAt) {
+    <span class="text-[0.74rem] text-sx-text-3">Última actualización: {{ s.updatedAt | date:'dd/MM/yy HH:mm' }}</span>
+    } @else {
+    <span class="text-[0.74rem] text-sx-text-3">Nunca actualizada desde acá</span>
+    }
+  </div>
+  }
+
+  <div class="flex flex-col gap-5">
+    <div class="flex flex-col gap-2">
+      <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Tipo</label>
+      <p-select [options]="credAuthTypeOpts" [(ngModel)]="credAuthType" optionLabel="label" optionValue="value"
+        [appendTo]="'body'" class="w-full" />
+    </div>
+
+    @if (credAuthType === 'UsernamePassword') {
+    <div class="flex flex-col gap-2">
+      <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Usuario *</label>
+      <input pInputText [(ngModel)]="credUsername" class="w-full" placeholder="Usuario"
+        [class.field-error]="credSubmitted && !credUsername" />
+      @if (credSubmitted && !credUsername) { <span class="text-[0.76rem] text-sx-red">Obligatorio</span> }
+    </div>
+    }
+
+    <div class="flex flex-col gap-2">
+      <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">
+        {{ credAuthType === 'ApiKey' ? 'API key' : 'Contraseña' }} *
+      </label>
+      <p-password [(ngModel)]="credSecret" [toggleMask]="true" [feedback]="false"
+        [placeholder]="credAuthType === 'ApiKey' ? 'API key' : 'Contraseña'" class="w-full" inputClass="w-full"
+        [class.field-error]="credSubmitted && !credSecret" />
+      @if (credSubmitted && !credSecret) { <span class="text-[0.76rem] text-sx-red">Obligatorio</span> }
+    </div>
+  </div>
+
+  }
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="credDialogVisible = false" />
+    <p-button label="Guardar" icon="pi pi-check" [loading]="credSaving()" (onClick)="saveCredentials()">
       <ng-template pTemplate="loadingicon">
         <app-basiko-loader [size]="14" [onColor]="true" />
       </ng-template>

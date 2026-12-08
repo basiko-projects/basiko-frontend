@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, OnInit, inject, signal } from '
 import { FormsModule } from '@angular/forms';
 import { UsersService } from '../../../core/services/users.service';
 import { UserItem } from '../../../core/models/user.model';
+import { finalize } from 'rxjs/operators';
 import { generatePassword } from '../../../core/helpers/password.helpers';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
@@ -45,12 +46,19 @@ export class UserFormComponent implements OnInit {
   phoneCountry = '+34';
   phoneNumber  = '';
   password     = '';
-  role: 'Admin' | 'Collaborator' = 'Collaborator';
+  role: 'Admin' | 'Collaborator' | 'Agency' = 'Collaborator';
   isActive = true;
+
+  /** Solo tiene sentido al crear una Agency — opcional, le asigna un Collaborator de entrada. Si se deja vacío,
+   *  la Agency queda "directa" (trabaja con la comisión por defecto del producto). */
+  parentCollaboratorId: string | null = null;
+  collaboratorOpts: { label: string; value: string }[] = [];
+  loadingCollaborators = signal(false);
 
   roleOpts = [
     { label: 'Administrador', value: 'Admin' },
     { label: 'Colaborador',   value: 'Collaborator' },
+    { label: 'Agencia',       value: 'Agency' },
   ];
 
   countryOptions = [
@@ -63,13 +71,23 @@ export class UserFormComponent implements OnInit {
     if (this.editUser) {
       this.fullName = this.editUser.fullName;
       this.email    = this.editUser.email;
-      this.role     = (this.editUser.role === 'Admin' ? 'Admin' : 'Collaborator');
+      this.role     = this.editUser.role === 'Admin' || this.editUser.role === 'Agency' ? this.editUser.role : 'Collaborator';
       this.isActive = this.editUser.isActive;
 
       const rawPhone = this.editUser.phone ?? '';
       const matchedCountry = this.countryOptions.find(c => rawPhone.startsWith(c.value));
       this.phoneCountry = matchedCountry?.value ?? '+34';
       this.phoneNumber  = (matchedCountry ? rawPhone.slice(matchedCountry.value.length) : rawPhone).replace(/\D/g, '');
+    }
+  }
+
+  /** El selector de Collaborator solo aplica al crear una Agency — se carga la primera vez que hace falta */
+  onRoleChange() {
+    if (!this.editUser && this.role === 'Agency' && this.collaboratorOpts.length === 0 && !this.loadingCollaborators()) {
+      this.loadingCollaborators.set(true);
+      this.svc.getAll({ role: 'Collaborator', pageSize: 200 }).pipe(finalize(() => this.loadingCollaborators.set(false))).subscribe({
+        next: r => { this.collaboratorOpts = (r.items ?? []).map(c => ({ label: c.fullName, value: c.id })); },
+      });
     }
   }
 
@@ -132,6 +150,7 @@ export class UserFormComponent implements OnInit {
           phone,
           password: this.password,
           role:     this.role,
+          ...(this.role === 'Agency' && this.parentCollaboratorId ? { parentCollaboratorId: this.parentCollaboratorId } : {}),
         });
 
     obs.subscribe({

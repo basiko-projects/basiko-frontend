@@ -3,7 +3,7 @@ import { DatePipe, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 import { SuppliesService } from '../../core/services/supplies.service';
-import { Supply, SupplyStatus, CategoryCode, ExternalSubmissionStatus } from '../../core/models/supply.model';
+import { Supply, SupplyStatus, CategoryCode, ExternalSubmissionStatus, GanaExternalContractStatus } from '../../core/models/supply.model';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TooltipModule } from 'primeng/tooltip';
@@ -47,6 +47,12 @@ export class SuppliesComponent implements OnInit {
   externalSubmission        = signal<ExternalSubmissionStatus | null>(null);
   loadingExternalSubmission = signal(false);
   retryingExternalSubmission = signal(false);
+
+  /** Estado de contrato en Gana — consulta manual, no se dispara sola al abrir el detalle */
+  ganaContractStatus        = signal<GanaExternalContractStatus | null>(null);
+  loadingGanaContractStatus = signal(false);
+  /** true apenas se recibe una respuesta (200 o 404) — distingue "nunca consultado" de "consultado, sin info" */
+  ganaContractStatusChecked = signal(false);
 
   filterStatus:   SupplyStatus | null = null;
   filterCategory: CategoryCode | null = null;
@@ -115,6 +121,8 @@ export class SuppliesComponent implements OnInit {
   openDetail(s: Supply) {
     this.viewingItem.set(s);
     this.completeError.set('');
+    this.ganaContractStatus.set(null);
+    this.ganaContractStatusChecked.set(false);
     this.loadExternalSubmission(s.id);
   }
 
@@ -140,6 +148,51 @@ export class SuppliesComponent implements OnInit {
       error: (e) => {
         this.retryingExternalSubmission.set(false);
         this.msg.add({ severity: 'error', summary: 'Error', detail: e?.error?.message ?? 'No se pudo reintentar el envío.' });
+      },
+    });
+  }
+
+  /** GET /api/supplies/{id}/external-contract-status — manual, un botón explícito en el detalle; nunca polling.
+   *  Esta consulta tiene efecto secundario en el backend: si Gana ya activó el contrato, el suministro puede pasar
+   *  de InProgress a Optimized del lado del servidor, así que refrescamos la lista para traer el Status real. */
+  checkGanaContractStatus() {
+    const s = this.viewingItem();
+    if (!s || this.loadingGanaContractStatus()) return;
+    this.loadingGanaContractStatus.set(true);
+    this.svc.getExternalContractStatus(s.id).subscribe({
+      next: res => {
+        this.ganaContractStatus.set(res);
+        this.ganaContractStatusChecked.set(true);
+        this.loadingGanaContractStatus.set(false);
+        this.refreshViewingSupply(s.id);
+      },
+      error: (e) => {
+        this.loadingGanaContractStatus.set(false);
+        this.ganaContractStatusChecked.set(true);
+        // 404 = sin información todavía, es el caso normal, no un error de la app
+        if (e?.status !== 404) {
+          this.msg.add({ severity: 'error', summary: 'Error', detail: e?.error?.message ?? 'No se pudo consultar el estado en Gana.' });
+        }
+      },
+    });
+  }
+
+  /** No existe un GET de un solo suministro — se vuelve a pedir la página actual y se sincroniza viewingItem con
+   *  el Status fresco, por si la consulta a Gana lo cambió del lado del servidor. */
+  private refreshViewingSupply(id: string) {
+    this.svc.getAll({
+      page: this.page, pageSize: this.pageSize,
+      status:      this.filterStatus   ?? undefined,
+      serviceType: this.filterCategory ?? undefined,
+      dateFrom:    this.dateFrom ? this.dateFrom.toISOString().split('T')[0] : undefined,
+      dateTo:      this.dateTo   ? this.dateTo.toISOString().split('T')[0]   : undefined,
+    }).subscribe({
+      next: r => {
+        this.items = r.items ?? [];
+        this.total = r.totalCount ?? 0;
+        this.totalPages = r.totalPages ?? 1;
+        const fresh = this.items.find(i => i.id === id);
+        if (fresh) this.viewingItem.set(fresh);
       },
     });
   }
@@ -197,6 +250,16 @@ export class SuppliesComponent implements OnInit {
       cancelled:                   'bg-[rgba(220,38,38,.1)] text-[#DC2626]',
     };
     return `${base} ${variants[status.toLowerCase()] ?? variants['pending']} disabled:opacity-60 disabled:cursor-not-allowed`;
+  }
+
+  ganaBadgeClasses(tier: 'pending' | 'signed' | 'active'): string {
+    const base = 'inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg text-[0.72rem] font-bold whitespace-nowrap';
+    const variants: Record<string, string> = {
+      pending: 'bg-sx-surface-2 text-sx-text-2',
+      signed:  'bg-[rgba(217,119,6,.12)] text-[#B45309]',
+      active:  'bg-sx-green-bg text-sx-green',
+    };
+    return `${base} ${variants[tier]}`;
   }
 
   /** Transiciones válidas desde cada estado — reflejan lo que el backend realmente acepta (complete solo desde InProgress, cancel en cualquier estado salvo ya cancelado) */
