@@ -36,6 +36,10 @@ export class SidebarComponent {
     { label: 'Usuarios',     icon: 'user',      iconSet: 'hero', route: '/users' },
   ];
 
+  collaboratorItems: NavItem[] = [
+    { label: 'Mis agencias', icon: 'building-storefront', iconSet: 'hero', route: '/agencies' },
+  ];
+
   asIconName(icon: string): IconName {
     return icon as IconName;
   }

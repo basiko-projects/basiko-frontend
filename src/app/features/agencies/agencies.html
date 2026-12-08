@@ -1,0 +1,98 @@
+<p-toast />
+
+@if (commissionTarget(); as ct) {
+<app-commission-rates-dialog [userId]="ct.id" [userName]="ct.fullName" [maxAmounts]="myMaxAmounts"
+  (closed)="closeCommissionRates()" />
+}
+
+@if (formVisible) {
+<p-dialog [visible]="true" header="Nueva agencia" [modal]="true" [style]="{ width: '460px' }" [draggable]="false"
+  [closable]="true" (onHide)="closeCreate()">
+  <div class="flex flex-col">
+
+    @if (createError) {
+    <div class="flex items-center gap-2 bg-sx-red-bg border border-sx-red text-sx-red rounded-lg py-2.5 px-3.5 text-[0.82rem] mb-[1.1rem]">
+      <app-icon name="exclamation-circle" svgClass="w-3.5 h-3.5 shrink-0" />
+      <span>{{ createError }}</span>
+    </div>
+    }
+
+    <div class="mb-[1.1rem]">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[0.81rem] font-semibold text-sx-text-2">Nombre completo <span class="text-sx-red">*</span></label>
+        <input pInputText [(ngModel)]="newFullName" placeholder="Ej: María García" class="w-full"
+          [class.field-error]="submitted && !newFullName" />
+      </div>
+    </div>
+
+    <div class="mb-[1.1rem]">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[0.81rem] font-semibold text-sx-text-2">Correo electrónico <span class="text-sx-red">*</span></label>
+        <input pInputText [(ngModel)]="newEmail" type="email" placeholder="correo@ejemplo.com" class="w-full"
+          [class.field-error]="submitted && !newEmail" />
+      </div>
+    </div>
+
+    <div class="mb-[1.1rem]">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[0.81rem] font-semibold text-sx-text-2">Teléfono</label>
+        <div class="flex gap-1.5">
+          <p-select [options]="countryOptions" [(ngModel)]="newPhoneCountry" optionLabel="label" optionValue="value"
+            [appendTo]="'body'" class="country-code-select shrink-0" />
+          <input pInputText type="tel" [ngModel]="newPhoneNumber" (ngModelChange)="onPhoneNumberInput($event)"
+            placeholder="600 000 000" [attr.maxlength]="newPhoneCountry === '+34' ? 9 : 15" class="w-full min-w-0 h-[38px]" />
+        </div>
+      </div>
+    </div>
+
+    <p class="text-xs text-sx-text-3 m-0">Le llegará un correo para que elija su propia contraseña y acceda al panel.</p>
+
+  </div>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="closeCreate()" [disabled]="creating()" />
+    <p-button label="Crear agencia" icon="pi pi-check" (onClick)="submitCreate()" [loading]="creating()">
+      <ng-template pTemplate="loadingicon">
+        <app-basiko-loader [size]="14" [onColor]="true" />
+      </ng-template>
+    </p-button>
+  </ng-template>
+</p-dialog>
+}
+
+@if (loadError) {
+<div class="flex items-center gap-3 py-3 px-4 mb-4 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.85rem]">
+  <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
+  <span>{{ loadError }}</span>
+  <button class="ml-auto bg-transparent border border-sx-red text-sx-red rounded-lg py-1 px-2.5 text-[0.8rem] cursor-pointer flex items-center gap-1"
+    (click)="load()"><app-icon name="arrow-path" svgClass="w-4 h-4" /> Reintentar</button>
+</div>
+}
+
+<app-data-table title="Mis agencias" subtitle="Da de alta agencias y configura su comisión por servicio"
+  [columns]="tableColumns" [rows]="items" [total]="total" [page]="page" [pageSize]="pageSize" [loading]="loading()"
+  [rowTemplate]="rowTpl" emptyMessage="Todavía no diste de alta ninguna agencia"
+  (pageChange)="onPageChange($event)" (pageSizeChange)="onPageSizeChange($event)">
+  <p-button dtActions label="Nueva agencia" icon="pi pi-user-plus" size="small" (onClick)="openCreate()" />
+</app-data-table>
+
+<ng-template #rowTpl let-u>
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12">
+    <div class="flex flex-col gap-0.5">
+      <span class="font-semibold text-sm text-sx-text">{{ u.fullName }}</span>
+      <span class="text-[0.73rem] text-sx-text-3">{{ u.email }}</span>
+    </div>
+  </td>
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2 tabular-nums">{{ u.phone || '—' }}</td>
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
+    <p-tag [value]="u.isActive ? 'Activa' : 'Inactiva'" [severity]="u.isActive ? 'success' : 'danger'" />
+  </td>
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2">{{ u.createdAt | date:'dd/MM/yy' }}</td>
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
+    <button
+      class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2"
+      (click)="openCommissionRates(u)" pTooltip="Comisión por servicio">
+      <app-icon name="receipt-percent" svgClass="w-4 h-4" />
+    </button>
+  </td>
+</ng-template>

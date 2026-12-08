@@ -3,10 +3,13 @@ import { finalize } from 'rxjs/operators';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProvidersService } from '../../core/services/providers.service';
+import { IntegrationCredentialsService } from '../../core/services/integration-credentials.service';
 import { Provider, ExternalIntegrationCode } from '../../core/models/provider.model';
+import { IntegrationCredentialsStatus, ProviderAuthType } from '../../core/models/integration-credentials.model';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { PasswordModule } from 'primeng/password';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -20,7 +23,7 @@ import { Icon } from '../../shared/components/icon/icon';
   standalone: true,
   imports: [
     DatePipe, FormsModule,
-    ButtonModule, DialogModule, InputTextModule, SelectModule,
+    ButtonModule, DialogModule, InputTextModule, PasswordModule, SelectModule,
     ToastModule, ConfirmDialogModule,
     BasikoLoader, DataTableComponent, Icon,
   ],
@@ -29,6 +32,7 @@ import { Icon } from '../../shared/components/icon/icon';
 })
 export class ProvidersComponent implements OnInit {
   private svc     = inject(ProvidersService);
+  private credSvc = inject(IntegrationCredentialsService);
   private msg     = inject(MessageService);
   private confirm = inject(ConfirmationService);
 
@@ -60,7 +64,7 @@ export class ProvidersComponent implements OnInit {
     { key: 'name',        label: 'Nombre' },
     { key: 'integration', label: 'Integración', align: 'center' },
     { key: 'created',     label: 'Alta' },
-    { key: 'actions',     label: 'Acciones', align: 'center', width: '100px' },
+    { key: 'actions',     label: 'Acciones', align: 'center', width: '140px' },
   ];
 
   filtered = computed(() => {
@@ -160,6 +164,85 @@ export class ProvidersComponent implements OnInit {
         this.svc.delete(p.id).subscribe({
           next: () => { this.msg.add({ severity: 'success', summary: 'Eliminado', detail: 'Proveedor eliminado.' }); this.load(); },
           error: () => this.msg.add({ severity: 'error', summary: 'Error', detail: 'No se pudo eliminar.' }),
+        });
+      },
+    });
+  }
+
+  // ── Credenciales de la integración externa (GET/PUT /api/admin/providers/{code}/credentials) ──
+
+  credDialogVisible = false;
+  credTarget: Provider | null = null;
+  credStatus = signal<IntegrationCredentialsStatus | null>(null);
+  credLoading = signal(false);
+  credLoadError = '';
+  credSaving = signal(false);
+  credSubmitted = false;
+
+  credAuthType: ProviderAuthType = 'UsernamePassword';
+  credUsername = '';
+  credSecret = '';
+
+  credAuthTypeOpts: { label: string; value: ProviderAuthType }[] = [
+    { label: 'Usuario y contraseña', value: 'UsernamePassword' },
+    { label: 'API key',              value: 'ApiKey' },
+  ];
+
+  openCredentials(p: Provider) {
+    if (!p.externalIntegrationCode) return;
+    this.credTarget = p;
+    this.credDialogVisible = true;
+    this.credSubmitted = false;
+    this.credAuthType = 'UsernamePassword';
+    this.credUsername = '';
+    this.credSecret = '';
+    this.loadCredentials(p.externalIntegrationCode);
+  }
+
+  private loadCredentials(code: ExternalIntegrationCode) {
+    this.credLoading.set(true);
+    this.credLoadError = '';
+    this.credSvc.getCredentials(code).pipe(finalize(() => this.credLoading.set(false))).subscribe({
+      next:  s => this.credStatus.set(s),
+      error: e => {
+        this.credLoadError = e?.status === 401
+          ? 'Sin autorización. Verifica tu sesión.'
+          : 'Error al cargar las credenciales. Inténtalo de nuevo.';
+      },
+    });
+  }
+
+  /** El PUT siempre pisa usuario+secreto juntos — el backend no soporta actualizar uno sin el otro. */
+  saveCredentials() {
+    this.credSubmitted = true;
+    const code = this.credTarget?.externalIntegrationCode;
+    if (!code) return;
+    const needsUsername = this.credAuthType === 'UsernamePassword';
+    if ((needsUsername && !this.credUsername) || !this.credSecret) return;
+
+    this.confirm.confirm({
+      message: `Esto va a afectar los próximos logins contra <strong>${this.credTarget!.name}</strong> en producción. ¿Confirmás guardar?`,
+      header: 'Confirmar actualización',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Guardar',
+      rejectLabel: 'Cancelar',
+      accept: () => {
+        this.credSaving.set(true);
+        this.credSvc.updateCredentials(code, {
+          authType: this.credAuthType,
+          username: needsUsername ? this.credUsername : null,
+          secret:   this.credSecret,
+        }).subscribe({
+          next: () => {
+            this.msg.add({ severity: 'success', summary: 'Guardado', detail: 'Credenciales actualizadas correctamente.' });
+            this.credDialogVisible = false;
+            this.credSaving.set(false);
+            this.loadCredentials(code);
+          },
+          error: () => {
+            this.msg.add({ severity: 'error', summary: 'Error', detail: 'No se pudieron guardar las credenciales.' });
+            this.credSaving.set(false);
+          },
         });
       },
     });

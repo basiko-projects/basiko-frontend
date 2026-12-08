@@ -52,6 +52,7 @@ export class HeaderComponent {
     '/billing':            { title: 'Facturación',      icon: 'banknotes' },
     '/providers':          { title: 'Proveedores',      icon: 'building-storefront' },
     '/stats':              { title: 'Estadísticas',     icon: 'chart-pie' },
+    '/agencies':           { title: 'Mis agencias',     icon: 'building-storefront' },
   };
 
   /** '/services/tarifas/:id' no tiene entrada exacta en pageMap (id dinámico) — cae en el mismo grupo que '/services' */

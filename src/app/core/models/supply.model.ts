@@ -81,6 +81,20 @@ export interface ExternalSubmissionStatus {
   confirmedAt:            string | null;
 }
 
+/** Respuesta de GET /api/supplies/{id}/external-contract-status — consulta en vivo (no cacheada) contra el
+ *  dashboard interno de Gana. 404 = todavía no hay información (sin envío confirmado, sin CUPS, o Gana aún no
+ *  tiene contrato registrado para ese CUPS) — es el caso normal, no un error. */
+export interface GanaExternalContractStatus {
+  externalContractNumber: string;
+  statusId:    number;
+  /** Texto libre tal cual lo devuelve Gana (ej. "Sin Firmar", "Activo") — no hay catálogo completo de estados */
+  statusName:  string;
+  /** Heurística del backend: false solo cuando statusId === 1 */
+  isSigned:    boolean;
+  /** null = todavía no activado del lado de Gana */
+  activatedAt: string | null;
+}
+
 /** Respuesta de POST /api/supplies/{id}/cancel — Admin, o el Collaborator dueño; funciona en cualquier estado incluido Optimized */
 export interface CancelSupplyResponse {
   id:                 string;

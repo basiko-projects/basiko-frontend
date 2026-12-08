@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { UserFilters, UsersPagedResponse, CreateUserDto, UpdateUserDto, UserRole, ChangeRoleResponse, ResetPasswordResponse } from '../models/user.model';
+import { UserFilters, UsersPagedResponse, CreateUserDto, CreateAgencyDto, CreateUserResponse, UpdateUserDto, UserRole, ChangeRoleResponse, ResetPasswordResponse } from '../models/user.model';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -20,8 +20,15 @@ export class UsersService {
     return this.http.get<UsersPagedResponse>(this.url, { params });
   }
 
-  create(dto: CreateUserDto): Observable<any> {
-    return this.http.post(this.url, dto);
+  create(dto: CreateUserDto): Observable<CreateUserResponse> {
+    return this.http.post<CreateUserResponse>(this.url, dto);
+  }
+
+  /** POST /api/users llamado por un Collaborator — mismo endpoint que create(), pero sin password/role/
+   *  parentCollaboratorId: el backend los ignora igual si se los mandara, así que ni se mandan. Siempre crea
+   *  una Agency con parentCollaboratorId = el propio Collaborator. */
+  createAgency(dto: CreateAgencyDto): Observable<CreateUserResponse> {
+    return this.http.post<CreateUserResponse>(this.url, dto);
   }
 
   update(id: string, dto: UpdateUserDto): Observable<any> {

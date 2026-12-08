@@ -59,10 +59,21 @@
     <div class="mb-[1.1rem]">
       <div class="flex flex-col gap-1.5">
         <label class="text-[0.81rem] font-semibold text-sx-text-2">Rol <span class="text-sx-red">*</span></label>
-        <p-select [options]="roleOpts" [(ngModel)]="role" optionLabel="label" optionValue="value"
+        <p-select [options]="roleOpts" [(ngModel)]="role" (ngModelChange)="onRoleChange()" optionLabel="label" optionValue="value"
           placeholder="Seleccionar" [appendTo]="'body'" class="w-full" [class.field-error]="submitted && !role" />
       </div>
     </div>
+    @if (role === 'Agency') {
+    <div class="mb-[1.1rem]">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[0.81rem] font-semibold text-sx-text-2">Colaborador asignado</label>
+        <p-select [options]="collaboratorOpts" [(ngModel)]="parentCollaboratorId" optionLabel="label" optionValue="value"
+          placeholder="Agencia directa (sin colaborador)" [showClear]="true" [loading]="loadingCollaborators()"
+          [appendTo]="'body'" class="w-full" />
+        <p class="text-xs text-sx-text-3 m-0">Opcional — si no se asigna, queda como agencia directa.</p>
+      </div>
+    </div>
+    }
     }
 
     @if (editUser) {
