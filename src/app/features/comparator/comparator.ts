@@ -50,9 +50,9 @@ export class ComparatorComponent implements OnDestroy {
 
   /** Internet bloqueado por lo pronto, igual que en el alta de suministro — solo hay tarifas de luz y gas */
   supplyOptions: SupplyOption[] = [
-    { id: 'electricity', label: 'Comparar luz',      description: 'Compara una factura de luz con nuestras tarifas',      icon: 'bolt',   available: true  },
-    { id: 'gas',         label: 'Comparar gas',       description: 'Compara una factura de gas con nuestras tarifas',      icon: 'cloud',  available: true  },
-    { id: null,          label: 'Comparar internet',  description: 'Compara una factura de internet con nuestras tarifas', icon: 'wifi',   available: false },
+    { id: 'electricity', label: 'Comparar factura de luz', description: 'Compara una factura de luz con nuestras tarifas',      icon: 'bolt',   available: true  },
+    { id: 'gas',         label: 'Comparar factura de gas', description: 'Compara una factura de gas con nuestras tarifas',      icon: 'cloud',  available: true  },
+    { id: null,          label: 'Comparar factura de internet', description: 'Compara una factura de internet con nuestras tarifas', icon: 'wifi',   available: false },
   ];
 
   /** Abre el modal de "Sube la factura" apenas se elige el tipo — nunca se abandona esta pantalla, todo pasa en modales */
@@ -192,7 +192,7 @@ export class ComparatorComponent implements OnDestroy {
   }
 
   savingsClasses(negative: boolean): string {
-    const base = 'flex items-center gap-2 py-3 px-4 rounded-lg mb-5 text-[0.9rem] font-bold';
-    return negative ? `${base} bg-[#EF4444]/8 text-[#DC2626]` : `${base} bg-[#22C55E]/10 text-[#16A34A]`;
+    const base = 'flex items-center gap-2 py-3 px-4 rounded-lg mb-5 text-[0.9rem] font-semibold';
+    return negative ? `${base} bg-sx-red/8 text-sx-red` : `${base} bg-sx-green/10 text-sx-green`;
   }
 }

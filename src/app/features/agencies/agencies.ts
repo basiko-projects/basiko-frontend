@@ -6,8 +6,6 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../core/services/auth.service';
@@ -19,14 +17,15 @@ import { DataTableComponent, DataTableColumn } from '../../shared/components/dat
 import { CommissionRatesDialogComponent } from '../../shared/components/commission-rates-dialog/commission-rates-dialog';
 import { BasikoLoader } from '../../shared/components/basiko-loader/basiko-loader';
 import { Icon } from '../../shared/components/icon/icon';
+import { InitialsPipe } from '../../shared/utils/initials.pipe';
 
 @Component({
   selector: 'app-agencies',
   standalone: true,
   imports: [
     DatePipe, FormsModule,
-    DialogModule, ButtonModule, InputTextModule, SelectModule, TagModule, TooltipModule, ToastModule,
-    DataTableComponent, CommissionRatesDialogComponent, BasikoLoader, Icon,
+    DialogModule, ButtonModule, InputTextModule, SelectModule, ToastModule,
+    DataTableComponent, CommissionRatesDialogComponent, BasikoLoader, Icon, InitialsPipe,
   ],
   providers: [MessageService],
   templateUrl: './agencies.html',
@@ -91,7 +90,7 @@ export class AgenciesComponent implements OnInit {
         error: e => {
           this.loadError = e?.status === 401
             ? 'Sin autorización. Verifica tu sesión.'
-            : 'Error al cargar tus Agencies. Inténtalo de nuevo.';
+            : 'Error al cargar tus agencias. Inténtalo de nuevo.';
         },
       });
   }

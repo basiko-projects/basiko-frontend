@@ -1,14 +1,15 @@
 <div>
 
   <!-- Título -->
-  <div class="mb-5 flex items-start justify-between gap-4">
+  <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-xl font-bold text-sx-text mb-0.5">Servicios</h1>
-      <p class="text-xs text-sx-text-3 m-0">Gestiona las tarifas de todos los suministros</p>
+      <span class="sx-eyebrow">Administración</span>
+      <h1 class="mt-3 text-[clamp(1.9rem,3.2vw,2.4rem)] font-semibold text-sx-text mb-1 tracking-[-0.04em] leading-[1.1]">Servicios</h1>
+      <p class="text-sm text-sx-text-2 m-0">Gestiona las tarifas de todos los suministros</p>
     </div>
     <div class="flex items-center gap-2 shrink-0">
       <button
-        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-lg border border-sx-border-2 bg-transparent text-sx-text-2 text-[0.8rem] font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed hover:bg-sx-surface-2"
+        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-full border border-sx-border-2 bg-white text-sx-text-2 text-[0.8rem] font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed hover:bg-sx-surface-2 transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
         [disabled]="syncingGana()" (click)="syncGana()">
         @if (syncingGana()) {
         <app-basiko-loader [size]="14" /> Sincronizando...
@@ -17,7 +18,7 @@
         }
       </button>
       <button
-        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-lg border border-sx-border-2 bg-sx-primary-bg text-sx-primary-text text-[0.8rem] font-semibold cursor-pointer hover:bg-sx-primary-bg/70"
+        class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-full border border-sx-border-2 bg-sx-primary-bg text-sx-primary-text text-[0.8rem] font-medium cursor-pointer hover:bg-sx-primary-bg/70 transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
         (click)="showNewServiceForm = true">
         <app-icon name="plus" svgClass="w-4 h-4" /> Nuevo servicio
       </button>
@@ -25,7 +26,8 @@
   </div>
 
   <!-- Nivel 1: tipo de servicio -->
-  <div class="flex gap-0.5 border-b border-sx-border flex-wrap">
+  @if (serviceGroups().length) {
+  <div class="inline-flex gap-1 p-1 rounded-full bg-(--sx-raised) shadow-[inset_0_0_0_1px_var(--sx-border)] flex-wrap">
     @for (g of serviceGroups(); track g.id) {
     <button [class]="typeTabClasses(activeGroupId() === g.id)" [style.--tc]="typeColor(g.serviceType)"
       (click)="selectGroup(g)">
@@ -34,6 +36,7 @@
     </button>
     }
   </div>
+  }
 
   <!-- Nivel 2: sub-tabs de tarifas -->
   @if (loadingTarifas()) {
@@ -47,10 +50,83 @@
   <div class="flex items-center gap-2.5 py-3.5 text-sx-text-3 text-[13px]">
     <span>No hay tarifas de {{ activeGroup()!.name }}.</span>
     <button
-      class="inline-flex items-center gap-1 py-1.25 px-2.5 rounded-lg border border-sx-border-2 bg-sx-primary-bg text-sx-primary-text text-[11px] font-semibold cursor-pointer"
+      class="inline-flex items-center gap-1 py-1.25 px-2.5 rounded-full border border-sx-border-2 bg-sx-primary-bg text-sx-primary-text text-[11px] font-medium cursor-pointer transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
       (click)="showNewTarifaForm = true">
       <app-icon name="plus" svgClass="w-4 h-4" /> Nueva tarifa
     </button>
+  </div>
+  } @else if (isGas) {
+  <!-- GAS: todas las tarifas en una tabla (no tienen productos; de cualquier proveedor) -->
+  <div class="pt-4">
+    @if (gasError() && !editingGas()) {
+    <div class="flex items-center gap-2 py-2.5 px-3 mb-3 rounded-xl bg-sx-red-bg text-sx-red text-[0.8rem]">
+      <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ gasError() }}
+    </div>
+    }
+    <app-data-table title="Tarifas de gas" [columns]="gasColumns" [rows]="sortedTarifas()"
+      [total]="sortedTarifas().length" [page]="1" [pageSize]="sortedTarifas().length || 20" [searchable]="false"
+      [rowTemplate]="gasRowTpl" emptyMessage="Sin tarifas de gas">
+      <p-button dtActions label="Nueva tarifa" icon="pi pi-plus" size="small" (onClick)="showNewTarifaForm = true" />
+    </app-data-table>
+    <p class="m-0 mt-3 text-[0.78rem] text-sx-text-3">Las tarifas sincronizadas actualizan sus precios solas; en ellas solo se editan el nombre y la comisión.</p>
+
+    <ng-template #gasRowTpl let-t>
+      <td class="py-3.5 px-6 pl-12 align-middle text-sm">
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="font-semibold text-sx-text">{{ t.code || t.name }}</span>
+          <span class="text-[0.78rem] text-sx-text-3 truncate">{{ t.gas?.name || t.name }}</span>
+        </div>
+      </td>
+      @if (t.gas; as g) {
+      <td class="py-3.5 px-6 align-middle text-sm text-center text-sx-text-2">{{ typeLabel(g.productType) }}</td>
+      <td class="py-3.5 px-6 align-middle text-sm text-center tabular-nums text-sx-text">{{ g.priceKwh ?? '—' }}</td>
+      <td class="py-3.5 px-6 align-middle text-sm text-center tabular-nums text-sx-text">{{ g.fixedTermMonthly ?? '—' }}</td>
+      <td class="py-3.5 px-6 align-middle text-sm text-center tabular-nums">
+        @if (g.fixedCommissionAmount != null) {
+        <span class="text-sx-text">{{ g.fixedCommissionAmount }} €</span>
+        } @else {
+        <span class="inline-flex items-center gap-1 text-[0.78rem] font-medium text-[#B45309]"
+          title="Sin comisión fija no se puede dar de alta directa con esta tarifa">
+          <app-icon name="exclamation-triangle" svgClass="w-3.5 h-3.5" /> Sin definir
+        </span>
+        }
+      </td>
+      <td class="py-3.5 px-6 align-middle text-sm">
+        <div class="flex flex-col items-center gap-1">
+          @if (g.providerName) {
+          <span class="inline-flex items-center gap-1.25 text-xs text-sx-text-2">
+            @if (g.providerLogoUrl) { <img [src]="g.providerLogoUrl" [alt]="g.providerName" class="w-4 h-4 rounded object-contain" /> }
+            {{ g.providerName }}
+          </span>
+          } @else {
+          <span class="text-xs text-sx-text-3">—</span>
+          }
+          @if (g.externalTariffId) {
+          <span class="dt-dot is-green text-[0.74rem]!">Sincronizada</span>
+          } @else if (gasMissingExternalTariff(g)) {
+          <span class="inline-flex items-center gap-1 text-[0.74rem] font-medium text-[#B45309]"
+            title="El proveedor tiene integración pero esta tarifa no está vinculada a su catálogo — los suministros de gas con esta tarifa no se podrán enviar">
+            <app-icon name="exclamation-triangle" svgClass="w-3.5 h-3.5" /> Sin vincular
+          </span>
+          }
+        </div>
+      </td>
+      <td class="py-3.5 px-6 pr-12 align-middle text-sm">
+        <div class="flex justify-center">
+          <button class="dt-act" title="Editar" (click)="openGasEdit(t)">
+            @if (loadingGasFor() === t.id) { <app-basiko-loader [size]="14" /> } @else { <app-icon name="pencil" svgClass="w-4 h-4" /> }
+          </button>
+        </div>
+      </td>
+      } @else {
+      <td colspan="5" class="py-3.5 px-6 align-middle text-[0.8rem] text-sx-text-3 text-center">Sin precio configurado</td>
+      <td class="py-3.5 px-6 pr-12 align-middle text-sm">
+        <div class="flex justify-center">
+          <button class="dt-act" title="Configurar precio" (click)="openGasEdit(t)"><app-icon name="plus" svgClass="w-4 h-4" /></button>
+        </div>
+      </td>
+      }
+    </ng-template>
   </div>
   } @else {
   <div class="flex items-center gap-1.5 pt-3 mb-5 flex-wrap">
@@ -62,15 +138,15 @@
     </div>
     }
     <button
-      class="w-7 h-7 rounded-lg border-[1.5px] border-dashed border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center text-[11px] transition-all hover:border-sx-primary hover:text-sx-primary"
+      class="w-7 h-7 rounded-lg border border-dashed border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center text-[11px] transition-all hover:border-sx-primary hover:text-sx-primary"
       (click)="showNewTarifaForm = true" title="Nueva tarifa">
       <app-icon name="plus" svgClass="w-4 h-4" />
     </button>
   </div>
   }
 
-  <!-- Nivel 3: detalle de la tarifa seleccionada -->
-  @if (activeTarifa()) {
+  <!-- Nivel 3: detalle de la tarifa seleccionada (gas ya lo muestra todo en su tabla) -->
+  @if (activeTarifa() && !isGas) {
   <div>
 
     <!-- Header -->
@@ -89,7 +165,7 @@
       }
     </div>
 
-    <!-- Productos -->
+    <!-- Productos (solo LUZ: gas no tiene productos) -->
     @if (activeContentTab() === 'productos') {
     <div>
       <app-data-table title="Productos" [columns]="productColumns" [rows]="activeTarifa()!.products ?? []"
@@ -100,7 +176,7 @@
       </app-data-table>
 
       <ng-template #prodRowTpl let-p>
-        <td class="py-3.5 px-6 pl-12 align-middle text-sm font-semibold text-sx-text">{{ p.name }}</td>
+        <td class="py-3.5 px-6 pl-12 align-middle text-sm font-medium text-sx-text">{{ p.name }}</td>
         <td class="py-3.5 px-6 align-middle text-sm">
           <div class="flex justify-center"><span class="text-sx-text-2">{{ typeLabel(p.type) }}</span></div>
         </td>
@@ -120,7 +196,7 @@
             <span class="text-xs text-sx-text-3">—</span>
             }
             @if (missingExternalTariff(p)) {
-            <span class="inline-flex items-center gap-1 px-1.75 py-0.5 rounded-lg text-[10px] font-bold bg-[#FEF3C7] text-[#B45309]"
+            <span class="inline-flex items-center gap-1 px-1.75 py-0.5 rounded-lg text-[10px] font-semibold bg-sx-amber-bg text-[#B45309]"
               title="Este producto no tiene tarifa de Gana asignada — los suministros con este producto no se podrán enviar">
               <app-icon name="exclamation-triangle" svgClass="w-2.75 h-2.75" /> Falta tarifa de Gana
             </span>
@@ -128,22 +204,18 @@
           </div>
         </td>
         <td class="py-3.5 px-6 align-middle text-sm">
-          <div class="flex justify-center"><span [class]="statusChipClasses(p.isActive)">{{ p.isActive ? 'Activo' :
-              'Inactivo' }}</span></div>
+          <div class="flex justify-center"><span class="dt-dot" [class]="p.isActive ? 'is-green' : 'is-muted'">{{ p.isActive ? 'Activo' : 'Inactivo' }}</span></div>
         </td>
         <td class="py-3.5 px-6 pr-12 align-middle text-sm">
           <div class="flex justify-center gap-1">
-            <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-sx-border-2 hover:text-sx-text hover:bg-sx-surface-2"
+            <button class="dt-act"
               title="Ver detalle" (click)="openProductView(p.id)">
               @if (loadingDetailFor() === p.id) { <app-basiko-loader [size]="14" /> } @else { <app-icon name="eye" svgClass="w-4 h-4" />
               }
             </button>
-            <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-[#D97706] hover:bg-[rgba(217,119,6,0.08)]"
+            <button class="dt-act"
               title="Editar" (click)="startEditProduct(p.id)"><app-icon name="pencil" svgClass="w-4 h-4" /></button>
-            <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FECACA] hover:text-[#DC2626] hover:bg-[#FEF2F2]"
+            <button class="dt-act dt-act--danger"
               title="Eliminar" (click)="deleteConfirmId.set(p.id)"><app-icon name="trash" svgClass="w-4 h-4" /></button>
           </div>
         </td>
@@ -157,7 +229,7 @@
       <div class="flex items-center justify-between mb-3">
         <span class="text-sm font-semibold text-sx-text">Potencia BOE</span>
         <button
-          class="inline-flex items-center gap-1.25 py-1.5 px-3 rounded-lg bg-sx-primary-btn text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary"
+          class="inline-flex items-center gap-1.25 py-1.5 px-3 rounded-full bg-sx-primary text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary-btn transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
           (click)="editingBoeData = null; showBoe = true">
           <app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nuevo BOE
         </button>
@@ -166,14 +238,13 @@
       <div class="border border-sx-border rounded-lg py-3.5 px-4 mb-2.5 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[13px] font-bold text-sx-text">Potencia BOE actual</span>
+            <span class="text-[13px] font-semibold text-sx-text">Potencia BOE actual</span>
             <span class="text-[11px] text-sx-text-3">{{ activeTarifa()!.boePeriods![0].validFrom }}{{
               activeTarifa()!.boePeriods![0].validUntil ? ' → ' + activeTarifa()!.boePeriods![0].validUntil : ''
               }}</span>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-[#D97706] hover:bg-[rgba(217,119,6,0.08)]"
+            <button class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-sx-amber hover:bg-[rgba(217,119,6,0.08)]"
               title="Editar" (click)="editingBoeData = buildEditBoe(); showBoe = true">
               <app-icon name="pencil" svgClass="w-4 h-4" />
             </button>
@@ -183,7 +254,7 @@
           @for (b of activeTarifa()!.boePeriods; track b.period) {
           <div class="flex flex-col items-center gap-0.75 min-w-12">
             <span
-              class="inline-block py-0.5 px-2 rounded text-[11px] font-bold bg-sx-surface-2 text-sx-text-2 border border-sx-border">{{
+              class="inline-block py-0.5 px-2 rounded text-[11px] font-semibold bg-sx-surface-2 text-sx-text-2 border border-sx-border">{{
               b.period }}</span>
             <span
               class="text-xs font-semibold tabular-nums text-sx-text bg-sx-surface border border-sx-border rounded-lg py-1 px-2 w-full text-center">{{
@@ -206,7 +277,7 @@
       <div class="flex items-center justify-between mb-3">
         <span class="text-sm font-semibold text-sx-text">Reparto OMIE</span>
         <button
-          class="inline-flex items-center gap-1.25 py-1.5 px-3 rounded-lg bg-sx-primary-btn text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary"
+          class="inline-flex items-center gap-1.25 py-1.5 px-3 rounded-full bg-sx-primary text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary-btn transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
           (click)="editingOmieData = null; showOmie = true">
           <app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nueva distribución
         </button>
@@ -216,7 +287,7 @@
       <div class="border border-sx-border rounded-lg py-3.5 px-4 mb-2.5 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[13px] font-bold text-sx-text">{{ dist.name }}</span>
+            <span class="text-[13px] font-semibold text-sx-text">{{ dist.name }}</span>
             @if (dist.margin !== null && dist.margin !== undefined) {
             <span class="text-[11px] text-sx-text-3 bg-sx-surface-2 py-0.5 px-1.75 rounded">margen: {{ dist.margin
               }}</span>
@@ -228,8 +299,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-[11px] text-sx-text-3">{{ dist.validFrom }}{{ dist.validUntil ? ' → ' + dist.validUntil :
               '' }}</span>
-            <button
-              class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-[#D97706] hover:bg-[rgba(217,119,6,0.08)]"
+            <button class="w-6.5 h-6.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 flex items-center justify-center cursor-pointer transition-all [&_.pi]:text-[10px] hover:border-[#FDE68A] hover:text-sx-amber hover:bg-[rgba(217,119,6,0.08)]"
               title="Editar" (click)="editingOmieData = dist; showOmie = true">
               <app-icon name="pencil" svgClass="w-4 h-4" />
             </button>
@@ -240,7 +310,7 @@
           @for (p of dist.periods; track p.period) {
           <div class="flex flex-col items-center gap-0.75 min-w-12">
             <span
-              class="inline-block py-0.5 px-2 rounded text-[11px] font-bold bg-sx-surface-2 text-sx-text-2 border border-sx-border">{{
+              class="inline-block py-0.5 px-2 rounded text-[11px] font-semibold bg-sx-surface-2 text-sx-text-2 border border-sx-border">{{
               p.period }}</span>
             <span
               class="text-xs font-semibold tabular-nums text-sx-text bg-sx-surface border border-sx-border rounded-lg py-1 px-2 w-full text-center">{{
@@ -260,44 +330,6 @@
     </div>
     }
 
-    <!-- Productos GAS -->
-    @if (activeContentTab() === 'gas-productos') {
-    <div>
-      <div class="flex items-center justify-between mb-3">
-        <span class="text-sm font-semibold text-sx-text">Productos</span>
-        <button
-          class="inline-flex items-center gap-1.25 py-1.5 px-3 rounded-lg bg-sx-primary-btn text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary"
-          (click)="showProductoLuz = true">
-          <app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nuevo producto
-        </button>
-      </div>
-      @if (activeTarifa()!.pricing; as pr) {
-      <div class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
-        @if (pr.gasProductType) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
-            class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Tipo gas</span><strong
-            class="text-sm font-semibold text-sx-text">{{ pr.gasProductType }}</strong></div>
-        }
-        @if (pr.priceKwh != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
-            class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Precio €/kWh</span><strong
-            class="text-sm font-semibold text-sx-text">{{ pr.priceKwh }}</strong></div>
-        }
-        @if (pr.fixedTermMonthly != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
-            class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Término fijo mensual</span><strong
-            class="text-sm font-semibold text-sx-text">{{ pr.fixedTermMonthly }} €</strong></div>
-        }
-        @if (pr.indexMargin != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
-            class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Margen índice</span><strong
-            class="text-sm font-semibold text-sx-text">{{ pr.indexMargin }}</strong></div>
-        }
-      </div>
-      }
-    </div>
-    }
-
     <!-- Configuración MOBILE / INTERNET -->
     @if (activeContentTab() === 'config') {
     <div>
@@ -307,32 +339,32 @@
       @if (activeTarifa()!.pricing; as pr) {
       <div class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
         @if (pr.monthlyFee != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Cuota mensual</span><strong
             class="text-sm font-semibold text-sx-text">{{ pr.monthlyFee }} €</strong></div>
         }
         @if (pr.dataGb != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Datos</span><strong
             class="text-sm font-semibold text-sx-text">{{ pr.dataGb }} GB</strong></div>
         }
         @if (pr.network) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Red</span><strong
             class="text-sm font-semibold text-sx-text">{{ pr.network }}</strong></div>
         }
         @if (pr.speedDownMbps != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Bajada</span><strong
             class="text-sm font-semibold text-sx-text">{{ pr.speedDownMbps }} Mbps</strong></div>
         }
         @if (pr.speedUpMbps != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Subida</span><strong
             class="text-sm font-semibold text-sx-text">{{ pr.speedUpMbps }} Mbps</strong></div>
         }
         @if (pr.technology) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-lg"><span
+        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
             class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Tecnología</span><strong
             class="text-sm font-semibold text-sx-text">{{ pr.technology }}</strong></div>
         }
@@ -358,13 +390,13 @@
 
 <!-- Resultado de la sincronización con Gana -->
 @if (ganaSyncResult(); as res) {
-<div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 backdrop-blur-[2px] animate-[fade-in_150ms_ease]"
+<div class="sx-overlay"
   (click)="closeGanaSyncResult()">
-  <div class="bg-sx-surface rounded-lg p-6 w-[min(92vw,520px)] max-h-[85vh] overflow-y-auto shadow-[0_20px_40px_rgba(0,0,0,0.18)] animate-[slide-up-in_180ms_ease-out] flex flex-col gap-4"
+  <div class="sx-modal bg-sx-surface rounded-3xl p-6 w-[min(92vw,520px)] max-h-[85vh] overflow-y-auto flex flex-col gap-4"
     (click)="$event.stopPropagation()">
     <div class="flex items-start justify-between gap-3">
-      <span class="text-lg font-bold text-sx-text">Sincronización con Gana</span>
-      <button class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 hover:text-[#DC2626] hover:border-[#FECACA] hover:bg-[#FEF2F2]"
+      <span class="text-lg font-semibold text-sx-text">Sincronización con Gana</span>
+      <button class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 hover:text-sx-red hover:border-[#FECACA] hover:bg-sx-red-bg"
         (click)="closeGanaSyncResult()"><app-icon name="x-mark" svgClass="w-3.5 h-3.5" /></button>
     </div>
 
@@ -381,7 +413,7 @@
 
     @if (res.warnings.length) {
     <div class="flex flex-col gap-1.5">
-      <span class="text-[0.8rem] font-bold text-sx-amber flex items-center gap-1.5">
+      <span class="text-[0.8rem] font-semibold text-sx-amber flex items-center gap-1.5">
         <app-icon name="exclamation-triangle" svgClass="w-4 h-4" /> Avisos ({{ res.warnings.length }})
       </span>
       <ul class="flex flex-col gap-1.5 m-0 pl-4 text-[0.8rem] text-sx-text-2">
@@ -398,14 +430,14 @@
 }
 
 @if (ganaSyncError()) {
-<div class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 backdrop-blur-[2px] animate-[fade-in_150ms_ease]"
+<div class="sx-overlay"
   (click)="closeGanaSyncResult()">
-  <div class="bg-sx-surface rounded-lg p-6 w-[min(92vw,420px)] shadow-[0_20px_40px_rgba(0,0,0,0.18)] flex flex-col gap-3"
+  <div class="sx-modal bg-sx-surface rounded-3xl p-6 w-[min(92vw,420px)] flex flex-col gap-3"
     (click)="$event.stopPropagation()">
     <div class="flex items-center gap-2 text-sx-red text-sm font-semibold">
       <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ ganaSyncError() }}
     </div>
-    <button class="self-end py-1.5 px-3.5 rounded-lg border border-sx-border-2 bg-transparent text-sx-text-2 text-[0.8rem] font-semibold cursor-pointer hover:bg-sx-surface-2"
+    <button class="self-end py-1.5 px-3.5 rounded-full border border-sx-border-2 bg-white text-sx-text-2 text-[0.8rem] font-medium cursor-pointer hover:bg-sx-surface-2 transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
       (click)="closeGanaSyncResult()">Cerrar</button>
   </div>
 </div>
@@ -418,20 +450,20 @@
 
 @if (deleteConfirmId() !== null) {
 <div
-  class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 backdrop-blur-[2px] animate-[fade-in_150ms_ease]"
+  class="sx-overlay"
   (click)="deleteConfirmId.set(null)">
   <div
-    class="bg-sx-surface rounded-lg py-7 px-6 w-85 text-center shadow-[0_20px_40px_rgba(0,0,0,0.18)] animate-[slide-up-in_180ms_ease-out]"
+    class="sx-modal bg-sx-surface rounded-3xl py-7 px-6 w-85 text-center"
     (click)="$event.stopPropagation()">
-    <div class="text-[28px] text-[#F59E0B] mb-2.5"><app-icon name="exclamation-triangle" svgClass="w-4 h-4" /></div>
-    <h3 class="text-[15px] font-bold text-sx-text m-0 mb-1.5">Eliminar producto</h3>
+    <div class="mx-auto mb-4 w-11 h-11 rounded-xl grid place-items-center bg-sx-amber-bg text-sx-amber"><app-icon name="exclamation-triangle" svgClass="w-4 h-4" /></div>
+    <h3 class="text-[15px] font-semibold text-sx-text m-0 mb-1.5">Eliminar producto</h3>
     <p class="text-[13px] text-sx-text-3 m-0 mb-5">Esta acción no se puede deshacer. ¿Continuar?</p>
     <div class="flex justify-center gap-2.5">
       <button
-        class="py-2 px-4.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 text-[13px] cursor-pointer transition-colors hover:bg-sx-surface-2 disabled:opacity-60 disabled:cursor-not-allowed"
+        class="py-2 px-4.5 rounded-full border border-sx-border-2 bg-white text-sx-text-2 text-[13px] cursor-pointer hover:bg-sx-surface-2 disabled:opacity-60 disabled:cursor-not-allowed transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
         (click)="deleteConfirmId.set(null)" [disabled]="deleting()">Cancelar</button>
       <button
-        class="flex items-center gap-1.5 py-2 px-4.5 rounded-lg bg-[#DC2626] text-white border-none text-[13px] font-semibold cursor-pointer transition-colors hover:enabled:bg-[#B91C1C] disabled:opacity-60 disabled:cursor-not-allowed"
+        class="flex items-center gap-1.5 py-2 px-4.5 rounded-full bg-sx-red text-white border-none text-[13px] font-medium cursor-pointer hover:enabled:bg-[#B91C1C] disabled:opacity-60 disabled:cursor-not-allowed transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
         (click)="doDeleteProduct()" [disabled]="deleting()">
         @if (deleting()) { <app-basiko-loader [size]="14" /> } Eliminar
       </button>
@@ -442,18 +474,18 @@
 
 @if (viewingProduct()) {
 <div
-  class="fixed inset-0 bg-black/45 flex items-center justify-center z-600 backdrop-blur-[2px] animate-[fade-in_150ms_ease]"
+  class="sx-overlay"
   (click)="viewingProduct.set(null)">
   <div
-    class="bg-sx-surface rounded-lg p-5 w-[min(92vw,480px)] md:w-[min(80vw,640px)] md:p-6.5 xl:w-[min(55vw,760px)] xl:p-8 max-h-[90vh] overflow-y-auto shadow-[0_20px_40px_rgba(0,0,0,0.18)] animate-[slide-up-in_180ms_ease-out] flex flex-col gap-3.5 md:gap-4.5 xl:gap-5.5"
+    class="sx-modal bg-sx-surface rounded-3xl p-5 w-[min(92vw,480px)] md:w-[min(80vw,640px)] md:p-6.5 xl:w-[min(55vw,760px)] xl:p-8 max-h-[90vh] overflow-y-auto flex flex-col gap-3.5 md:gap-4.5 xl:gap-5.5"
     (click)="$event.stopPropagation()">
     <div class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-2">
-        <span class="text-[17px] md:text-xl font-bold text-sx-text leading-[1.2]">{{ viewingProduct().name }}</span>
+        <span class="text-[17px] md:text-xl font-semibold text-sx-text leading-[1.2]">{{ viewingProduct().name }}</span>
         <div class="flex items-center gap-1.5 flex-wrap">
           @if (activeTarifa()?.code) {
           <span
-            class="py-0.75 px-2.25 rounded-lg text-[11px] font-bold bg-sx-primary-bg text-sx-primary-text border border-sx-border-2 tracking-wide">{{
+            class="py-0.75 px-2.25 rounded-lg text-[11px] font-semibold bg-sx-primary-bg text-sx-primary-text border border-sx-border-2 tracking-wide">{{
             activeTarifa()!.code }}</span>
           }
           <span [class]="productTypeBadgeClasses(viewingProduct().type)">{{ typeLabel(viewingProduct().type) }}</span>
@@ -462,7 +494,7 @@
           <span [class]="commissionBadgeClasses(viewingProduct().fixedCommissionAmount)">{{
             commissionLabel(viewingProduct().fixedCommissionAmount) }}</span>
           @if (viewingProduct().providerName) {
-          <span class="inline-flex items-center gap-1.25 py-0.5 px-2 rounded-lg text-[10px] font-bold tracking-wide bg-sx-surface-2 text-sx-text-2">
+          <span class="inline-flex items-center gap-1.25 py-0.5 px-2 rounded-lg text-[10px] font-semibold tracking-wide bg-sx-surface-2 text-sx-text-2">
             @if (viewingProduct().providerLogoUrl) {
             <img [src]="viewingProduct().providerLogoUrl" [alt]="viewingProduct().providerName" class="w-3 h-3 rounded object-contain" />
             }
@@ -472,7 +504,7 @@
         </div>
       </div>
       <button
-        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 hover:text-[#DC2626] hover:border-[#FECACA] hover:bg-[#FEF2F2]"
+        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 hover:text-sx-red hover:border-[#FECACA] hover:bg-sx-red-bg"
         (click)="viewingProduct.set(null)"><app-icon name="x-mark" svgClass="w-3.5 h-3.5" /></button>
     </div>
     <div
@@ -483,12 +515,12 @@
         ?? '—' }}</span>
     </div>
     <div class="flex flex-col gap-2.5">
-      <div class="flex items-center gap-1.5 text-xs md:text-[13px] font-bold text-sx-text-2">
+      <div class="flex items-center gap-1.5 text-xs md:text-[13px] font-semibold text-sx-text-2">
         <app-icon name="bolt" svgClass="w-3 h-3" style="color:#FACC15" /> Energía (€/kWh)
       </div>
       <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(72px,1fr))]">
         @for (ep of viewingProduct().energyPeriods; track ep.period) {
-        <div class="flex flex-col items-center gap-0.75"><span class="text-[10px] font-bold text-sx-text-3 uppercase">{{
+        <div class="flex flex-col items-center gap-0.75"><span class="text-[10px] font-semibold text-sx-text-3 uppercase">{{
             ep.period }}</span><span
             class="text-xs font-semibold tabular-nums text-sx-text bg-sx-surface border border-sx-border rounded-lg py-1.25 px-2 w-full text-center">{{
             ep.priceKwh ?? '—' }}</span></div>
@@ -496,12 +528,12 @@
       </div>
     </div>
     <div class="flex flex-col gap-2.5">
-      <div class="flex items-center gap-1.5 text-xs md:text-[13px] font-bold text-sx-text-2">
+      <div class="flex items-center gap-1.5 text-xs md:text-[13px] font-semibold text-sx-text-2">
         <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#60A5FA"></span> Potencia (€/kW·día)
       </div>
       <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(72px,1fr))]">
         @for (pp of viewingProduct().powerPeriods; track pp.period) {
-        <div class="flex flex-col items-center gap-0.75"><span class="text-[10px] font-bold text-sx-text-3 uppercase">{{
+        <div class="flex flex-col items-center gap-0.75"><span class="text-[10px] font-semibold text-sx-text-3 uppercase">{{
             pp.period }}</span><span [class]="pgValClasses(pp.priceKwDay === null)">{{ pp.priceKwDay ?? 'BOE' }}</span>
         </div>
         }
@@ -521,4 +553,83 @@
 <app-omie-luz-form [tariffId]="activeTarifa()!.id" [tariffCode]="activeTarifa()!.code ?? ''"
   [editOmie]="editingOmieData" (saved)="onModalSaved(); showOmie = false; editingOmieData = null"
   (cancelled)="showOmie = false; editingOmieData = null" />
+}
+
+<!-- Tarifa de gas (PUT gas-detail, upsert): sincronizada → solo nombre y comisión; si no, también precios y proveedor -->
+@if (editingGas(); as eg) {
+<p-dialog [visible]="true" [header]="(eg.isNew ? 'Configurar tarifa de gas · ' : 'Editar tarifa de gas · ') + eg.code" [modal]="true"
+  [style]="{ width: '520px' }" [draggable]="false" [closable]="true" (onHide)="closeGasEdit()">
+  <div class="flex flex-col gap-[1.1rem]">
+    <p class="text-[0.8rem] text-sx-text-3 m-0 mb-1">
+      @if (eg.synced) { Tarifa sincronizada con el proveedor: sus precios se actualizan al sincronizar. Aquí se editan el nombre y la comisión. }
+      @else { Esta tarifa no se sincroniza: sus precios se cargan aquí. }
+    </p>
+    @if (gasError()) {
+    <div class="flex items-center gap-2 py-2.5 px-3 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-[0.8rem]">
+      <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ gasError() }}
+    </div>
+    }
+    <div class="flex flex-col gap-1.5">
+      <label for="gas-name" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Nombre *</label>
+      <input id="gas-name" pInputText [(ngModel)]="gasForm.name" placeholder="Ej: Gas Segmento RL.1" class="w-full"
+        [class.field-error]="gasSubmitted && gasInvalid('name')" />
+      @if (gasSubmitted && gasInvalid('name')) { <span class="text-[0.76rem] text-sx-red">Este campo es obligatorio</span> }
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label for="gas-commission" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Comisión fija (€)</label>
+      <input id="gas-commission" pInputText type="number" min="0" step="0.01" [(ngModel)]="gasForm.fixedCommissionAmount" placeholder="Ej: 50" class="w-full" />
+      <span class="text-[0.76rem] text-sx-text-3">Sin comisión fija, esta tarifa no se puede usar en el alta directa.</span>
+    </div>
+
+    @if (eg.synced) {
+    <div class="grid grid-cols-2 gap-2.5 text-[0.8rem]">
+      <div class="flex flex-col gap-0.5 py-2.5 px-3 bg-sx-surface-2 rounded-lg">
+        <span class="text-sx-text-3">Energía</span>
+        <strong class="font-semibold text-sx-text tabular-nums">{{ gasForm.marginKwh ?? '—' }} €/kWh</strong>
+      </div>
+      <div class="flex flex-col gap-0.5 py-2.5 px-3 bg-sx-surface-2 rounded-lg">
+        <span class="text-sx-text-3">Término fijo</span>
+        <strong class="font-semibold text-sx-text tabular-nums">{{ gasForm.fixedTermDay ?? '—' }} €/día</strong>
+      </div>
+    </div>
+    } @else {
+    <div class="grid grid-cols-2 gap-3 max-[520px]:grid-cols-1">
+      <div class="flex flex-col gap-1.5">
+        <label for="gas-type" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Tipo *</label>
+        <p-select inputId="gas-type" [options]="gasTypeOpts" [(ngModel)]="gasForm.productType" optionLabel="label" optionValue="value"
+          [appendTo]="'body'" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="gas-provider" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Proveedor</label>
+        <p-select inputId="gas-provider" [options]="providerOpts()" [(ngModel)]="gasForm.providerId" optionLabel="label" optionValue="value"
+          placeholder="Sin proveedor" [showClear]="true" [appendTo]="'body'" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="gas-kwh" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Energía (€/kWh) *</label>
+        <input id="gas-kwh" pInputText type="number" min="0" step="0.000001" [(ngModel)]="gasForm.marginKwh" placeholder="Ej: 0.104891" class="w-full"
+          [class.field-error]="gasSubmitted && gasInvalid('marginKwh')" />
+        @if (gasSubmitted && gasInvalid('marginKwh')) { <span class="text-[0.76rem] text-sx-red">Este campo es obligatorio</span> }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="gas-fixed" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Término fijo (€/día) *</label>
+        <input id="gas-fixed" pInputText type="number" min="0" step="0.000001" [(ngModel)]="gasForm.fixedTermDay" placeholder="Ej: 0.125918" class="w-full"
+          [class.field-error]="gasSubmitted && gasInvalid('fixedTermDay')" />
+        @if (gasSubmitted && gasInvalid('fixedTermDay')) { <span class="text-[0.76rem] text-sx-red">Este campo es obligatorio</span> }
+      </div>
+      @if (gasForm.productType !== 'FIXED') {
+      <div class="flex flex-col gap-1.5 col-span-full">
+        <label for="gas-index" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Margen sobre índice *</label>
+        <input id="gas-index" pInputText type="number" step="0.000001" [(ngModel)]="gasForm.indexMargin" placeholder="Ej: 0.012" class="w-full"
+          [class.field-error]="gasSubmitted && gasInvalid('indexMargin')" />
+        @if (gasSubmitted && gasInvalid('indexMargin')) { <span class="text-[0.76rem] text-sx-red">Obligatorio en tarifas indexadas</span> }
+      </div>
+      }
+    </div>
+    }
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="closeGasEdit()" [disabled]="savingGas()" />
+    <p-button [label]="eg.isNew ? 'Crear' : 'Guardar cambios'" icon="pi pi-check" (onClick)="saveGas()" [loading]="savingGas()" />
+  </ng-template>
+</p-dialog>
 }

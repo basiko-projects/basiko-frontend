@@ -8,44 +8,43 @@
 @if (formVisible) {
 <p-dialog [visible]="true" header="Nueva agencia" [modal]="true" [style]="{ width: '460px' }" [draggable]="false"
   [closable]="true" (onHide)="closeCreate()">
-  <div class="flex flex-col">
+  <div class="flex flex-col gap-5 py-1">
 
     @if (createError) {
-    <div class="flex items-center gap-2 bg-sx-red-bg border border-sx-red text-sx-red rounded-lg py-2.5 px-3.5 text-[0.82rem] mb-[1.1rem]">
-      <app-icon name="exclamation-circle" svgClass="w-3.5 h-3.5 shrink-0" />
+    <div class="flex items-center gap-2 py-2.5 px-3.5 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-[0.82rem]">
+      <app-icon name="exclamation-circle" svgClass="w-4 h-4 shrink-0" />
       <span>{{ createError }}</span>
     </div>
     }
 
-    <div class="mb-[1.1rem]">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-[0.81rem] font-semibold text-sx-text-2">Nombre completo <span class="text-sx-red">*</span></label>
-        <input pInputText [(ngModel)]="newFullName" placeholder="Ej: María García" class="w-full"
-          [class.field-error]="submitted && !newFullName" />
+    <div class="flex flex-col gap-2">
+      <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Nombre completo *</label>
+      <input pInputText [(ngModel)]="newFullName" placeholder="Ej: María García" class="w-full"
+        [class.field-error]="submitted && !newFullName" />
+      @if (submitted && !newFullName) { <span class="text-[0.76rem] text-sx-red">Obligatorio</span> }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Correo electrónico *</label>
+      <input pInputText [(ngModel)]="newEmail" type="email" placeholder="correo@ejemplo.com" class="w-full"
+        [class.field-error]="submitted && !newEmail" />
+      @if (submitted && !newEmail) { <span class="text-[0.76rem] text-sx-red">Obligatorio</span> }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Teléfono</label>
+      <div class="flex gap-1.5">
+        <p-select [options]="countryOptions" [(ngModel)]="newPhoneCountry" optionLabel="label" optionValue="value"
+          [appendTo]="'body'" class="country-code-select shrink-0" />
+        <input pInputText type="tel" [ngModel]="newPhoneNumber" (ngModelChange)="onPhoneNumberInput($event)"
+          placeholder="600 000 000" [attr.maxlength]="newPhoneCountry === '+34' ? 9 : 15" class="w-full min-w-0 h-[38px]" />
       </div>
     </div>
 
-    <div class="mb-[1.1rem]">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-[0.81rem] font-semibold text-sx-text-2">Correo electrónico <span class="text-sx-red">*</span></label>
-        <input pInputText [(ngModel)]="newEmail" type="email" placeholder="correo@ejemplo.com" class="w-full"
-          [class.field-error]="submitted && !newEmail" />
-      </div>
+    <div class="flex items-start gap-2 py-2.5 px-3.5 rounded-xl bg-sx-surface-2 text-sx-text-2 text-[0.8rem]">
+      <app-icon name="envelope" svgClass="w-4 h-4 shrink-0 mt-px text-sx-text-3" />
+      <span>Le llegará un correo para que elija su propia contraseña y acceda al panel.</span>
     </div>
-
-    <div class="mb-[1.1rem]">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-[0.81rem] font-semibold text-sx-text-2">Teléfono</label>
-        <div class="flex gap-1.5">
-          <p-select [options]="countryOptions" [(ngModel)]="newPhoneCountry" optionLabel="label" optionValue="value"
-            [appendTo]="'body'" class="country-code-select shrink-0" />
-          <input pInputText type="tel" [ngModel]="newPhoneNumber" (ngModelChange)="onPhoneNumberInput($event)"
-            placeholder="600 000 000" [attr.maxlength]="newPhoneCountry === '+34' ? 9 : 15" class="w-full min-w-0 h-[38px]" />
-        </div>
-      </div>
-    </div>
-
-    <p class="text-xs text-sx-text-3 m-0">Le llegará un correo para que elija su propia contraseña y acceda al panel.</p>
 
   </div>
 
@@ -61,37 +60,40 @@
 }
 
 @if (loadError) {
-<div class="flex items-center gap-3 py-3 px-4 mb-4 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.85rem]">
+<div
+  class="flex items-center gap-3 py-3 px-4 mb-4 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-[0.85rem]">
   <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
   <span>{{ loadError }}</span>
-  <button class="ml-auto bg-transparent border border-sx-red text-sx-red rounded-lg py-1 px-2.5 text-[0.8rem] cursor-pointer flex items-center gap-1"
+  <button
+    class="ml-auto bg-white border-none shadow-[inset_0_0_0_1px_rgba(220,53,69,0.3)] text-sx-red rounded-full py-1 px-3 text-[0.8rem] cursor-pointer flex items-center gap-1"
     (click)="load()"><app-icon name="arrow-path" svgClass="w-4 h-4" /> Reintentar</button>
 </div>
 }
 
 <app-data-table title="Mis agencias" subtitle="Da de alta agencias y configura su comisión por servicio"
   [columns]="tableColumns" [rows]="items" [total]="total" [page]="page" [pageSize]="pageSize" [loading]="loading()"
-  [rowTemplate]="rowTpl" emptyMessage="Todavía no diste de alta ninguna agencia"
+  [rowTemplate]="rowTpl" emptyMessage="Todavía no has dado de alta ninguna agencia"
   (pageChange)="onPageChange($event)" (pageSizeChange)="onPageSizeChange($event)">
   <p-button dtActions label="Nueva agencia" icon="pi pi-user-plus" size="small" (onClick)="openCreate()" />
 </app-data-table>
 
 <ng-template #rowTpl let-u>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12">
-    <div class="flex flex-col gap-0.5">
-      <span class="font-semibold text-sm text-sx-text">{{ u.fullName }}</span>
-      <span class="text-[0.73rem] text-sx-text-3">{{ u.email }}</span>
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="dt-avatar bg-sx-surface-2 text-sx-text-2">{{ u.fullName | initials }}</span>
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <span class="font-medium text-sm text-sx-text">{{ u.fullName }}</span>
+        <span class="text-[0.73rem] text-sx-text-3">{{ u.email }}</span>
+      </div>
     </div>
   </td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2 tabular-nums">{{ u.phone || '—' }}</td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
-    <p-tag [value]="u.isActive ? 'Activa' : 'Inactiva'" [severity]="u.isActive ? 'success' : 'danger'" />
+    <span class="dt-dot" [class]="u.isActive ? 'is-green' : 'is-red'">{{ u.isActive ? 'Activa' : 'Inactiva' }}</span>
   </td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2">{{ u.createdAt | date:'dd/MM/yy' }}</td>
   <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
-    <button
-      class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 flex items-center justify-center cursor-pointer transition-all hover:bg-sx-surface-2 hover:text-sx-text hover:border-sx-border-2"
-      (click)="openCommissionRates(u)" pTooltip="Comisión por servicio">
+    <button class="dt-act" (click)="openCommissionRates(u)" title="Comisión por servicio" aria-label="Comisión por servicio">
       <app-icon name="receipt-percent" svgClass="w-4 h-4" />
     </button>
   </td>

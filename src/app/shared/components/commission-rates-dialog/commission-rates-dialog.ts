@@ -5,7 +5,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ServiceCommissionRatesService } from '../../../core/services/service-commission-rates.service';
 import { CommissionServiceType } from '../../../core/models/commission-rate.model';
 import { BasikoLoader } from '../basiko-loader/basiko-loader';
-import { Icon } from '../icon/icon';
+import { Icon, IconName } from '../icon/icon';
 
 interface RateRow {
   serviceType: CommissionServiceType;
@@ -56,6 +56,10 @@ export class CommissionRatesDialogComponent implements OnInit {
         this.loadError = 'No se pudo cargar la comisión por servicio.';
       },
     });
+  }
+
+  iconFor(t: CommissionServiceType): IconName {
+    return ({ LUZ: 'sun', GAS: 'fire', MOBILE: 'device-phone-mobile', INTERNET: 'wifi' } as Record<CommissionServiceType, IconName>)[t];
   }
 
   maxFor(serviceType: CommissionServiceType): number | null {
