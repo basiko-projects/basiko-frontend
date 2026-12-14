@@ -42,3 +42,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Claude Code local config/agents (no es parte del proyecto)
+.claude/
+
+# Markdown de trabajo/notas que no sea documentación propia del proyecto
+*.md
+!README.md
