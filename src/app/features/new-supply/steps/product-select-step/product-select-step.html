@@ -1,6 +1,6 @@
 @if (loading) {
 <div class="flex items-center justify-center gap-2 py-12 text-sx-text-2 text-sm">
-  <app-basiko-loader [size]="20" /> Cargando productos disponibles...
+  <app-basiko-loader [size]="20" /> {{ isGas ? 'Cargando tarifas disponibles...' : 'Cargando productos disponibles...' }}
 </div>
 } @else if (error) {
 <div class="flex items-center gap-2 py-3 px-4 rounded-lg bg-sx-red/8 border border-sx-red/30 text-sx-red text-sm">
@@ -9,7 +9,7 @@
 } @else if (!products.length) {
 <div class="flex flex-col items-center gap-2 py-12 text-center text-sx-text-2 text-sm max-w-110 mx-auto">
   <app-icon name="exclamation-triangle" svgClass="w-6 h-6" />
-  <span>No hay productos con comisión fija disponibles para este tipo de suministro.</span>
+  <span>{{ isGas ? 'No hay tarifas de gas con comisión fija disponibles.' : 'No hay productos con comisión fija disponibles para este tipo de suministro.' }}</span>
   <span class="text-xs text-sx-text-3">Un alta directa (sin comparativa) solo puede usar productos con comisión
     fija — si el producto que buscas tiene comisión por porcentaje, da de alta este suministro desde el Comparador en
     su lugar.</span>
@@ -86,7 +86,7 @@
 </ng-template>
 <ng-template #pChoose>
   <button type="button" class="sx-btn w-full h-11! text-sm!" (click)="chooseFromPrices(vp)">
-    {{ pendingProductId() === vp.id ? 'Producto elegido' : 'Elegir este producto' }}
+    {{ pendingProductId() === vp.id ? (isGas ? 'Tarifa elegida' : 'Producto elegido') : (isGas ? 'Elegir esta tarifa' : 'Elegir este producto') }}
   </button>
 </ng-template>
 
@@ -114,11 +114,11 @@
       }
       @if (vp.powerPeriods?.length) {
       <div class="pd-receipt">
-        <span class="pd-label pd-label--blue"><span class="w-2 h-2 rounded-full bg-[#60A5FA]"></span> Potencia <small>€/kW·día</small></span>
-        @for (pp of vp.powerPeriods; track pp.period) { <span class="pd-receipt-row"><span>{{ pp.period }}</span><span></span><strong>{{ pp.priceKwDay != null ? fmt(pp.priceKwDay) : 'BOE' }}</strong></span> }
+        <span class="pd-label pd-label--blue"><span class="w-2 h-2 rounded-full bg-[#60A5FA]"></span> {{ isGas ? 'Término fijo' : 'Potencia' }} <small>{{ isGas ? '€/día' : '€/kW·día' }}</small></span>
+        @for (pp of vp.powerPeriods; track pp.period) { <span class="pd-receipt-row"><span>{{ pp.period }}</span><span></span><strong>{{ pp.priceKwDay != null ? fmt(pp.priceKwDay) : (isGas ? '—' : 'BOE') }}</strong></span> }
       </div>
       }
-      @if (!vp.energyPeriods?.length && !vp.powerPeriods?.length) { <span class="text-[0.82rem] text-sx-text-3">No hay datos de precio para este producto.</span> }
+      @if (!vp.energyPeriods?.length && !vp.powerPeriods?.length) { <span class="text-[0.82rem] text-sx-text-3">{{ isGas ? 'No hay datos de precio para esta tarifa.' : 'No hay datos de precio para este producto.' }}</span> }
     </div>
   </div>
 </div>

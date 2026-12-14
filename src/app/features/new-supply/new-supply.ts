@@ -5,7 +5,7 @@ import { timeout } from 'rxjs/operators';
 import { ComparisonsService } from '../../core/services/comparisons.service';
 import { SuppliesService } from '../../core/services/supplies.service';
 import { ServicesService } from '../../core/services/services.service';
-import { ServiceType } from '../../core/models/service.model';
+import { ServiceTariff, ServiceType } from '../../core/models/service.model';
 import { ExtractComparisonResponse } from '../../core/models/comparison.model';
 import { SupplyKind, SupplyOption } from '../../core/models/supply.model';
 import { BasikoLoader } from '../../shared/components/basiko-loader/basiko-loader';
@@ -16,25 +16,26 @@ import { HolderDataStep } from './steps/holder-data-step/holder-data-step';
 import { SupplyPointStep } from './steps/supply-point-step/supply-point-step';
 import { DocumentsStep, SupplyDocuments } from './steps/documents-step/documents-step';
 import { ResultStep } from './steps/result-step/result-step';
+import { ContractedPowerStep } from './steps/contracted-power-step/contracted-power-step';
 import { Icon } from '../../shared/components/icon/icon';
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Pantalla visible del asistente de alta. Antes cada una era un modal independiente que se cerraba y abría
  *  (parpadeo); ahora todas viven dentro del mismo panel y solo cambia el contenido, con transición. */
-type WizardView = 'mode' | 'invoice' | 'active' | 'ownership' | 'holder' | 'point' | 'product' | 'documents' | 'review';
+type WizardView = 'mode' | 'invoice' | 'active' | 'ownership' | 'holder' | 'point' | 'product' | 'power' | 'documents' | 'review';
 
-const WIZARD_ORDER: WizardView[] = ['mode', 'invoice', 'active', 'ownership', 'holder', 'point', 'product', 'documents', 'review'];
+const WIZARD_ORDER: WizardView[] = ['mode', 'invoice', 'active', 'ownership', 'holder', 'point', 'product', 'power', 'documents', 'review'];
 
 /** Etapas que se muestran en la barra de progreso (varias pantallas comparten etapa) */
 const WIZARD_STAGES = ['Método', 'Titular', 'Suministro', 'Producto', 'Documentos', 'Revisión'] as const;
 const VIEW_STAGE: Record<WizardView, number> = {
-  mode: 0, invoice: 0, active: 1, ownership: 1, holder: 1, point: 2, product: 3, documents: 4, review: 5,
+  mode: 0, invoice: 0, active: 1, ownership: 1, holder: 1, point: 2, product: 3, power: 3, documents: 4, review: 5,
 };
 /** Ancho del panel según la pantalla — se anima al cambiar (ver .sx-modal) */
 const VIEW_WIDTH: Record<WizardView, string> = {
   mode: '820px', invoice: '760px', active: '820px', ownership: '820px',
-  holder: '660px', point: '660px', product: '660px', documents: '660px', review: '720px',
+  holder: '660px', point: '660px', product: '660px', power: '660px', documents: '660px', review: '720px',
 };
 
 const GENERIC_ERROR = 'Ocurrió un error inesperado. Por favor intenta de nuevo más tarde.';
@@ -107,8 +108,8 @@ function detectErrorField(message: string): ErrorFieldInfo | null {
   selector: 'app-new-supply',
   standalone: true,
   imports: [
-    BasikoLoader, SupplyTypeStep, ProductSelectStep, HolderDataStep, SupplyPointStep, DocumentsStep,
-    ResultStep, Icon, NgTemplateOutlet,
+    BasikoLoader, SupplyTypeStep, ProductSelectStep, HolderDataStep, SupplyPointStep, ContractedPowerStep,
+    DocumentsStep, ResultStep, Icon, NgTemplateOutlet,
   ],
   templateUrl: './new-supply.html',
 })
@@ -166,7 +167,56 @@ export class NewSupplyComponent implements OnDestroy {
   eligibleProducts = signal<EligibleProduct[]>([]);
   productsError = signal('');
 
-  readonly stages = WIZARD_STAGES;
+  /** Alta manual de luz: sin factura no hay OCR que lea la potencia contratada, pero Gana la exige
+   *  igual — se pide a mano, justo después de elegir el producto (para saber cuántos períodos pide).
+   *  En automática sirve además de red de seguridad: si el OCR no pudo leer algún período, se pide
+   *  solo ese dato (prellenando lo que sí se leyó) en vez de bloquear el alta en silencio. */
+  showPowerStep = signal(false);
+  manualContractedPower = signal<number[] | null>(null);
+  /** Potencia contratada por período (P1..P6) tal como la leyó el OCR, null donde no se pudo leer */
+  ocrContractedPower = signal<(number | null)[] | null>(null);
+  needsManualPower(): boolean {
+    if (this.selectedSupply() !== 'electricity') return false;
+    if (this.altaMode() === 'manual') return true;
+    const ocrPower = this.ocrPowerForSelectedProduct();
+    return !ocrPower || ocrPower.some(v => v == null);
+  }
+  powerPeriodLabels = computed<string[]>(() => {
+    const p = this.selectedProduct();
+    const fromEnergy = p?.energyPeriods?.map(e => e.period) ?? [];
+    if (fromEnergy.length) return fromEnergy;
+    const fromPower = p?.powerPeriods?.map(pp => pp.period) ?? [];
+    return fromPower.length ? fromPower : ['P1', 'P2'];
+  });
+  /** Recorta la lectura del OCR (siempre 6 períodos) a los períodos reales del producto elegido */
+  ocrPowerForSelectedProduct = computed<(number | null)[] | null>(() => {
+    const ocrPower = this.ocrContractedPower();
+    if (!ocrPower) return null;
+    return this.powerPeriodLabels().map((_, i) => ocrPower[i] ?? null);
+  });
+  /** En automática el texto se mantiene neutro a propósito — no menciona que "falló el OCR" para no
+   *  generar dudas; solo aparece cuando hace falta, así que no necesita explicar por qué. */
+  powerStepLead = computed(() =>
+    this.altaMode() === 'manual'
+      ? 'Es obligatoria para enviar el alta a la comercializadora — en el alta manual no hay factura de donde leerla.'
+      : 'Confirma este dato para poder enviar el alta a la comercializadora.',
+  );
+  /** Texto para el bloque de revisión, ej. "P1 4.6 kW, P2 3.45 kW" — null si no aplica (no es luz manual) */
+  powerSummary = computed<string | null>(() => {
+    const power = this.manualContractedPower();
+    if (!power) return null;
+    const labels = this.powerPeriodLabels();
+    return power.map((v, i) => `${labels[i] ?? `P${i + 1}`} ${v} kW`).join(', ');
+  });
+
+  /** ¿El alta pide fotos del DNI? Lo decide el proveedor del producto (luz) o de la tarifa (gas) elegido —
+   *  `requiresIdentityDocuments` en GET /api/services. Si es true, register-direct exige DniFront y DniBack
+   *  (si faltan, 400); si no, el paso "Documentos" no se muestra. */
+  requiresIdentityDocs = computed(() => !!this.selectedProduct()?.requiresIdentityDocuments);
+
+  /** Etapas visibles: sin "Documentos" cuando el alta no pide DNI */
+  stages = computed<readonly string[]>(() =>
+    this.requiresIdentityDocs() ? WIZARD_STAGES : WIZARD_STAGES.filter(s => s !== 'Documentos'));
 
   pad(n: number): string { return n.toString().padStart(2, '0'); }
 
@@ -180,7 +230,7 @@ export class NewSupplyComponent implements OnDestroy {
         if (this.hasActiveSupply() === null) return 'active';
         return 'holder';
       case 3: return 'point';
-      case 4: return 'product';
+      case 4: return this.showPowerStep() ? 'power' : 'product';
       case 5: return 'documents';
       case 6: return 'review';
       default: return null;
@@ -199,7 +249,9 @@ export class NewSupplyComponent implements OnDestroy {
 
   wizardStage = computed(() => {
     const view = this.wizardView();
-    return view ? VIEW_STAGE[view] : 0;
+    if (!view) return 0;
+    const idx = this.stages().indexOf(WIZARD_STAGES[VIEW_STAGE[view]]);
+    return idx < 0 ? 0 : idx;
   });
 
   wizardWidth = computed(() => {
@@ -327,6 +379,15 @@ export class NewSupplyComponent implements OnDestroy {
     }
   }
 
+  /** Desde la pantalla de factura: si el punto no tiene hoy suministro activo (alta nueva) no existe
+   *  ninguna factura previa que subir — la carga automática (OCR) no tiene sentido y dejaba al usuario
+   *  atascado pidiendo un documento que no puede conseguir. Se pasa a manual sin perder la selección. */
+  switchToManualFromInvoice() {
+    this.showInvoiceModal.set(false);
+    this.comparisonError.set('');
+    this.chooseAltaMode('manual');
+  }
+
   /** Click en "Continuar" dentro del modal — recién ahí se confirma la selección hecha con las tarjetas */
   confirmAltaMode() {
     const mode = this.pendingAltaMode();
@@ -357,6 +418,15 @@ export class NewSupplyComponent implements OnDestroy {
           : [];
         const pool = matchingTariffs.length ? matchingTariffs : allTariffs;
 
+        // Gas no tiene productos: cada tarifa (RL.1/RL.2/RL.3) es una opción elegible y se envía su tariffId
+        if (kind === 'gas') {
+          this.eligibleProducts.set(pool
+            .filter(t => t.isActive !== false && t.gas && t.gas.fixedCommissionAmount != null)
+            .map(t => this.gasTariffAsOption(t)));
+          this.loadingProducts.set(false);
+          return;
+        }
+
         const eligible = pool.flatMap(t =>
           (t.products ?? [])
             .filter(p => p.isActive && p.fixedCommissionAmount != null)
@@ -372,9 +442,52 @@ export class NewSupplyComponent implements OnDestroy {
     });
   }
 
+  /** Una tarifa de gas con la forma de una tarjeta de producto: id = id de la tarifa. Los precios exactos
+   *  (€/kWh y término fijo €/día) se piden al abrir "Ver precios" (GET /api/tariffs/{id}/gas-detail). */
+  private gasTariffAsOption(t: ServiceTariff): EligibleProduct {
+    const g = t.gas!;
+    return {
+      id: t.id,
+      name: g.name || t.name,
+      type: g.productType,
+      isActive: true,
+      fixedCommissionAmount: g.fixedCommissionAmount,
+      providerId: g.providerId ?? null,
+      providerName: g.providerName ?? null,
+      providerLogoUrl: g.providerLogoUrl ?? null,
+      requiresIdentityDocuments: !!g.requiresIdentityDocuments,
+      externalTariffId: g.externalTariffId ?? null,
+      energyPeriods: [{ period: 'P1', priceKwh: g.priceKwh, baseValue: null }],
+      tariffName: t.code ?? t.name,
+      tariffId: t.id,
+    };
+  }
+
   onProductSelected(productId: number) {
     this.selectedProductId.set(productId);
-    this.advance(5);
+    // Luz manual: sin factura no hay potencia contratada por OCR — se pide a mano antes de seguir
+    if (this.needsManualPower()) {
+      this.showPowerStep.set(true);
+      return;
+    }
+    this.afterProductReady();
+  }
+
+  /** Se llama tras elegir producto (altas que no piden potencia a mano) o tras confirmarla */
+  private afterProductReady() {
+    // Si el producto nuevo pide DNI y aún no está, se pasa por Documentos aunque se venga de la revisión
+    if (this.requiresIdentityDocs() && !this.hasIdentityDocs()) {
+      this.returnToReview = false;
+      this.step.set(5);
+      return;
+    }
+    this.advance(this.requiresIdentityDocs() ? 5 : 6);
+  }
+
+  confirmManualPower(values: number[]) {
+    this.manualContractedPower.set(values);
+    this.showPowerStep.set(false);
+    this.afterProductReady();
   }
 
   closeInvoiceModal() {
@@ -496,6 +609,14 @@ export class NewSupplyComponent implements OnDestroy {
         this.aiHolderValues.set(this.holderPrefill());
         this.aiPointValues.set(this.supplyPointPrefill());
 
+        // La OCR siempre extrae hasta 6 períodos (p: 1..6); se guarda por período para luego recortar
+        // al número real de períodos de la tarifa elegida (ver ocrPowerForSelectedProduct)
+        this.ocrContractedPower.set(
+          luz?.potencia
+            ? Array.from({ length: 6 }, (_, i) => luz.potencia!.find(pp => pp.p === i + 1)?.contratada?.kw ?? null)
+            : null,
+        );
+
         this.loadEligibleProducts(kind, luz?.tarifa);
         this.showInvoiceModal.set(false);
         this.step.set(2);
@@ -523,6 +644,7 @@ export class NewSupplyComponent implements OnDestroy {
    *  titular" se vuelve directo a la pregunta de suministro activo, no a una modal de titularidad que nunca se mostró. */
   goBack() {
     const s = this.step();
+    if (s === 4 && this.showPowerStep()) { this.showPowerStep.set(false); return; }
     if (s === 2 && (this.ownershipType() || this.hasActiveSupply() !== null)) {
       const light = this.hasActiveSupply() !== false;
       this.pendingHasActiveSupply.set(light);
@@ -531,6 +653,8 @@ export class NewSupplyComponent implements OnDestroy {
       this.ownershipType.set(null);
       return;
     }
+    // Sin paso de documentos, desde la revisión se vuelve directo al producto
+    if (s === 6 && !this.requiresIdentityDocs()) { this.step.set(4); return; }
     if (s > 1) this.step.set((s - 1) as Step);
   }
 
@@ -544,6 +668,10 @@ export class NewSupplyComponent implements OnDestroy {
   /** POST /api/supplies/register-direct — alta directa sin comparativa; OcrDocumentId es solo trazabilidad opcional
    *  y las fotos de DNI son opcionales (verificación best-effort, nunca bloquea el alta). */
   /** Los documentos ya no envían el alta: llevan a la pantalla de revisión, desde donde se confirma */
+  private hasIdentityDocs(): boolean {
+    return !!this.finalDocuments?.idFront && !!this.finalDocuments?.idBack;
+  }
+
   onDocumentsSubmit(files: SupplyDocuments) {
     this.finalDocuments = files;
     this.returnToReview = false;
@@ -564,14 +692,22 @@ export class NewSupplyComponent implements OnDestroy {
 
     const productId = this.selectedProductId();
     if (!productId) {
-      this.submitError.set('Falta elegir el producto contratado. Vuelve a intentarlo desde el inicio.');
+      this.submitError.set(kind === 'gas'
+        ? 'Falta elegir la tarifa contratada. Vuelve a intentarlo desde el inicio.'
+        : 'Falta elegir el producto contratado. Vuelve a intentarlo desde el inicio.');
       this.status.set('error');
+      return;
+    }
+    // El proveedor exige DNI y falta: se vuelve al paso de documentos en lugar de dejar que la API devuelva 400
+    if (this.requiresIdentityDocs() && !this.hasIdentityDocs()) {
+      this.step.set(5);
       return;
     }
 
     const form = new FormData();
     form.append('ServiceType', this.supplyKindToServiceType[kind]);
-    form.append('ProductId', String(productId));
+    // LUZ elige producto; GAS elige directamente la tarifa (no tiene productos)
+    form.append(kind === 'gas' ? 'TariffId' : 'ProductId', String(productId));
     if (ocrDocumentId) form.append('OcrDocumentId', ocrDocumentId);
     form.append('HolderName', holderData.fullName.trim());
     form.append('HolderDni', holderData.nationalId.trim());
@@ -605,8 +741,18 @@ export class NewSupplyComponent implements OnDestroy {
     } else {
       form.append('PhoneToPort', supplyPointData.phoneToPort.replace(/\D/g, ''));
     }
-    if (files?.idFront) form.append('DniFront', files.idFront);
-    if (files?.idBack) form.append('DniBack', files.idBack);
+    // Luz manual: sin esto Gana rechaza el alta por "potencia contratada no encontrada" (ver confirmManualPower)
+    const power = this.manualContractedPower();
+    if (power) power.forEach(v => form.append('ManualContractedPowerPerPeriod', String(v)));
+    // Las fotos del DNI solo se envían cuando el proveedor elegido las pide (quedan en memoria si se cambió de producto)
+    if (this.requiresIdentityDocs()) {
+      if (files?.idFront) form.append('DniFront', files.idFront);
+      if (files?.idBack) form.append('DniBack', files.idBack);
+    }
+
+    // El backend responde verificationSuccess:false también cuando no hay fotos ("No se proporcionaron fotos de DNI");
+    // eso solo es un aviso útil si se enviaron fotos y algo falló con ellas
+    const sentIdentityDocs = form.has('DniFront') || form.has('DniBack');
 
     this.submitError.set('');
     this.verificationWarning.set(null);
@@ -614,7 +760,7 @@ export class NewSupplyComponent implements OnDestroy {
     this.suppliesSvc.registerDirect(form).pipe(timeout(35000)).subscribe({
       next: (res) => {
         this.registering.set(false);
-        if (!res.verificationSuccess) this.verificationWarning.set(res.verificationMessage ?? GENERIC_ERROR);
+        if (sentIdentityDocs && !res.verificationSuccess) this.verificationWarning.set(res.verificationMessage ?? GENERIC_ERROR);
         this.status.set('success');
       },
       error: (e) => {
@@ -681,5 +827,8 @@ export class NewSupplyComponent implements OnDestroy {
     this.loadingProducts.set(false);
     this.eligibleProducts.set([]);
     this.productsError.set('');
+    this.showPowerStep.set(false);
+    this.manualContractedPower.set(null);
+    this.ocrContractedPower.set(null);
   }
 }

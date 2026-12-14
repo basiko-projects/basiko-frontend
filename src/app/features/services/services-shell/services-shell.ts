@@ -1,8 +1,9 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 import { ServicesService } from '../../../core/services/services.service';
 import { ProvidersService } from '../../../core/services/providers.service';
-import { ServiceGroup, ServiceTariff, ServiceTariffProduct, GanaSyncResult } from '../../../core/models/service.model';
+import { ServiceGroup, ServiceTariff, ServiceTariffProduct, GanaSyncResult, GasProductType, UpdateTariffGasDetailDto } from '../../../core/models/service.model';
 import { TarifaFormComponent } from '../modals/tarifa-form/tarifa-form';
 import { ProductoLuzFormComponent } from '../modals/producto-luz-form/producto-luz-form';
 import { BoeLuzFormComponent } from '../modals/boe-luz-form/boe-luz-form';
@@ -10,6 +11,9 @@ import { OmieLuzFormComponent } from '../modals/omie-luz-form/omie-luz-form';
 import { NuevoServicioFormComponent } from '../modals/nuevo-servicio-form/nuevo-servicio-form';
 import { BasikoLoader } from '../../../shared/components/basiko-loader/basiko-loader';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { SelectModule } from 'primeng/select';
+import { InputTextModule } from 'primeng/inputtext';
 import { DataTableComponent, DataTableColumn } from '../../../shared/components/data-table/data-table';
 import { Icon } from '../../../shared/components/icon/icon';
 
@@ -18,7 +22,7 @@ import { Icon } from '../../../shared/components/icon/icon';
   standalone: true,
   imports: [
     TarifaFormComponent, ProductoLuzFormComponent, BoeLuzFormComponent, OmieLuzFormComponent, NuevoServicioFormComponent,
-    BasikoLoader, ButtonModule, DataTableComponent, Icon,
+    BasikoLoader, ButtonModule, DataTableComponent, Icon, FormsModule, DialogModule, InputTextModule, SelectModule,
   ],
   templateUrl: './services-shell.html',
   host: { class: 'block' },
@@ -78,12 +82,114 @@ export class ServicesShellComponent implements OnInit {
   contentTabs() {
     const type = this.activeGroup()?.serviceType ?? '';
     if (type === 'LUZ')      return [{ key:'productos', label:'Productos' }, { key:'boe', label:'Potencia BOE' }, { key:'omie', label:'Reparto OMIE' }];
-    if (type === 'GAS')      return [{ key:'gas-productos', label:'Productos' }];
+    if (type === 'GAS')      return [{ key:'gas', label:'Tarifa' }];
     return [{ key:'config', label:'Configuración' }];
   }
 
+  /** Gas no tiene productos: la tarifa (RL.1/RL.2/RL.3) es lo que se contrata. Precio y comisión viven en su
+   *  gas-detail. Puede venir de cualquier proveedor; si este tiene integración (ej. Gana), el sync pone los precios. */
+  get isGas(): boolean { return this.activeGroup()?.serviceType === 'GAS'; }
+
+  /** Gas se muestra como una tabla con todas sus tarifas (RL.1/RL.2/RL.3), sin navegar tarifa por tarifa */
+  gasColumns: DataTableColumn[] = [
+    { key: 'tariff',     label: 'Tarifa' },
+    { key: 'type',       label: 'Tipo',              align: 'center' },
+    { key: 'energy',     label: 'Energía (€/kWh)',   align: 'center' },
+    { key: 'fixed',      label: 'Término fijo (€/mes)', align: 'center' },
+    { key: 'commission', label: 'Comisión fija',     align: 'center' },
+    { key: 'provider',   label: 'Proveedor',         align: 'center' },
+    { key: 'actions',    label: 'Acciones',          align: 'center', width: '90px' },
+  ];
+
+  /** Diálogo de gas (PUT gas-detail, upsert). Una tarifa sincronizada (con externalTariffId) solo deja editar
+   *  nombre y comisión; una sin sincronizar, o sin gas-detail todavía (alta), permite cargar precios y proveedor. */
+  editingGas = signal<{ tariffId: number; code: string; isNew: boolean; synced: boolean } | null>(null);
+  loadingGasFor  = signal<number | null>(null);
+  gasForm = this.emptyGasForm();
+  gasSubmitted = false;
+  savingGas   = signal(false);
+  gasError    = signal('');
+  providerOpts = signal<{ label: string; value: string }[]>([]);
+  readonly gasTypeOpts: { label: string; value: GasProductType }[] = [
+    { label: 'Fijo', value: 'FIXED' },
+    { label: 'Indexado PVP', value: 'INDEXED_PVP' },
+    { label: 'Indexado TTF', value: 'INDEXED_TTF' },
+  ];
+
+  private emptyGasForm() {
+    return {
+      name: '', fixedCommissionAmount: null as number | null,
+      productType: 'FIXED' as GasProductType, marginKwh: null as number | null, fixedTermDay: null as number | null,
+      indexMargin: null as number | null, providerId: null as string | null,
+    };
+  }
+
+  openGasEdit(t: ServiceTariff) {
+    if (this.loadingGasFor() !== null) return;
+    this.gasError.set('');
+    this.gasSubmitted = false;
+    const code = t.code ?? t.name;
+    // Sin gas-detail todavía: alta directa del precio, sin GET
+    if (!t.gas) {
+      this.gasForm = { ...this.emptyGasForm(), name: t.name };
+      this.editingGas.set({ tariffId: t.id, code, isNew: true, synced: false });
+      return;
+    }
+    this.loadingGasFor.set(t.id);
+    this.svc.getGasDetail(t.id).pipe(finalize(() => this.loadingGasFor.set(null))).subscribe({
+      next: d => {
+        this.gasForm = {
+          name: d.name ?? '', fixedCommissionAmount: d.fixedCommissionAmount,
+          productType: (d.productType as GasProductType) ?? 'FIXED', marginKwh: d.marginKwh, fixedTermDay: d.fixedTermDay,
+          indexMargin: d.indexMargin, providerId: d.providerId ?? null,
+        };
+        this.editingGas.set({ tariffId: t.id, code, isNew: false, synced: !!d.externalTariffId });
+      },
+      error: (e: any) => this.gasError.set(e?.error?.message ?? 'No se pudo cargar la tarifa de gas.'),
+    });
+  }
+
+  /** Errores del formulario de gas — mismos requisitos que valida el backend */
+  gasInvalid(field: 'name' | 'productType' | 'marginKwh' | 'fixedTermDay' | 'indexMargin'): boolean {
+    const f = this.gasForm, e = this.editingGas();
+    if (field === 'name') return !f.name.trim();
+    if (!e || e.synced) return false;
+    if (field === 'indexMargin') return f.productType !== 'FIXED' && f.indexMargin == null;
+    return f[field] == null;
+  }
+
+  private gasFormValid(): boolean {
+    return !(['name', 'productType', 'marginKwh', 'fixedTermDay', 'indexMargin'] as const).some(k => this.gasInvalid(k));
+  }
+
+  closeGasEdit() { this.editingGas.set(null); this.gasError.set(''); }
+
+  saveGas() {
+    const e = this.editingGas();
+    if (!e || this.savingGas()) return;
+    this.gasSubmitted = true;
+    if (!this.gasFormValid()) return;
+    const f = this.gasForm;
+    const dto: UpdateTariffGasDetailDto = { name: f.name.trim(), fixedCommissionAmount: f.fixedCommissionAmount ?? null };
+    // En tarifas sincronizadas el backend ignora los precios; ni se envían
+    if (!e.synced) Object.assign(dto, {
+      productType: f.productType, marginKwh: f.marginKwh, fixedTermDay: f.fixedTermDay,
+      indexMargin: f.productType === 'FIXED' ? null : f.indexMargin, providerId: f.providerId,
+    });
+    this.savingGas.set(true);
+    this.gasError.set('');
+    this.svc.updateGasDetail(e.tariffId, dto)
+      .pipe(finalize(() => this.savingGas.set(false)))
+      .subscribe({
+        next: () => { this.closeGasEdit(); this.loadServices(); },
+        error: (err: any) => this.gasError.set(err?.error?.message ?? 'No se pudieron guardar los cambios.'),
+      });
+  }
+
+
   typeLabel(t: string): string {
-    return t === 'FIXED' ? 'Fijo' : t === 'INDEXED' ? 'Indexado' : t;
+    // Gas usa además INDEXED_PVP / INDEXED_TTF (enum GasProductType del backend)
+    return ({ FIXED: 'Fijo', INDEXED: 'Indexado', INDEXED_PVP: 'Indexado PVP', INDEXED_TTF: 'Indexado TTF' } as Record<string, string>)[t] ?? t;
   }
 
   typeColor(t: string): string {
@@ -98,8 +204,14 @@ export class ServicesShellComponent implements OnInit {
     this.providersSvc.getAll().subscribe({
       next: providers => {
         this.integratedProviderIds.set(new Set(providers.filter(p => p.externalIntegrationCode).map(p => p.id)));
+        this.providerOpts.set(providers.map(p => ({ label: p.name, value: p.id })));
       },
     });
+  }
+
+  /** Igual que en productos de luz: solo avisa si el proveedor tiene integración activa y falta su id de tarifa */
+  gasMissingExternalTariff(g: { providerId?: string | null; externalTariffId?: string | null }): boolean {
+    return !!g.providerId && this.integratedProviderIds().has(g.providerId) && !g.externalTariffId;
   }
 
   missingExternalTariff(p: ServiceTariffProduct): boolean {

@@ -116,6 +116,12 @@
         </div>
         }
 
+        @if (!comparisonLoading()) {
+        <button type="button" class="block mx-auto mt-3 text-[0.8rem] font-medium text-sx-primary-text bg-transparent border-none cursor-pointer hover:underline" (click)="switchToManualFromInvoice()">
+          Es un alta nueva y no tengo factura — continuar manual
+        </button>
+        }
+
         <button class="sx-btn w-full mt-5 group" [class.wizard-busy]="comparisonLoading()" [disabled]="comparisonLoading()" (click)="submitInvoice()">
           @if (comparisonLoading()) {
           <app-basiko-loader [size]="18" [onColor]="true" />
@@ -193,10 +199,23 @@
 
         <!-- ── Producto ── -->
         @case ('product') {
+        @if (selectedSupply() === 'gas') {
+        <h2 id="wizard-title" class="wizard-title">¿Qué tarifa contrató?</h2>
+        <p class="wizard-lead">Solo se pueden dar de alta directa tarifas con comisión fija.</p>
+        } @else {
         <h2 id="wizard-title" class="wizard-title">¿Qué producto contrató?</h2>
         <p class="wizard-lead">Solo se pueden dar de alta directa productos con comisión fija.</p>
+        }
         <app-product-select-step [products]="eligibleProducts()" [loading]="loadingProducts()" [error]="productsError()" [initialProductId]="selectedProductId()"
+          [isGas]="selectedSupply() === 'gas'"
           (select)="onProductSelected($event)" />
+        }
+
+        <!-- ── Potencia contratada (alta manual de luz, o red de seguridad si el OCR no la leyó bien) ── -->
+        @case ('power') {
+        <h2 id="wizard-title" class="wizard-title">Potencia contratada</h2>
+        <p class="wizard-lead">{{ powerStepLead() }}</p>
+        <app-contracted-power-step [periodLabels]="powerPeriodLabels()" [initialValues]="manualContractedPower() ?? ocrPowerForSelectedProduct()" (submitted)="confirmManualPower($event)" />
         }
 
         <!-- ── Documentación ── -->
@@ -257,29 +276,38 @@
           <section class="review-block">
             <header class="review-block__head">
               <span class="review-block__ic"><app-icon name="bolt" svgClass="w-4 h-4" /></span>
-              <b>Producto</b>
+              <b>{{ selectedSupply() === 'gas' ? 'Tarifa' : 'Producto' }}</b>
               <button type="button" class="review-block__edit" (click)="editFromReview(4)"><app-icon name="pencil" svgClass="w-3.5 h-3.5" /> Editar</button>
             </header>
             <dl class="review-grid">
-              <div><dt>Producto</dt><dd>{{ selectedProduct()?.name ?? '—' }}</dd></div>
+              <div><dt>{{ selectedSupply() === 'gas' ? 'Nombre' : 'Producto' }}</dt><dd>{{ selectedProduct()?.name ?? '—' }}</dd></div>
               <div><dt>Tarifa</dt><dd>{{ selectedProduct()?.tariffName ?? '—' }}</dd></div>
               @if (selectedProduct()?.providerName) { <div><dt>Comercializadora</dt><dd>{{ selectedProduct()?.providerName }}</dd></div> }
+              @if (powerSummary(); as summary) {
+              <div class="col-span-full"><dt>Potencia contratada</dt><dd>{{ summary }}</dd></div>
+              }
             </dl>
           </section>
 
-          <!-- Documentación -->
+          <!-- Documentación: DNI solo si el alta lo pide; la factura del alta automática se muestra igual -->
+          @if (requiresIdentityDocs() || (altaMode() === 'automatica' && invoiceFile())) {
           <section class="review-block">
             <header class="review-block__head">
               <span class="review-block__ic"><app-icon name="document-text" svgClass="w-4 h-4" /></span>
               <b>Documentación</b>
+              @if (requiresIdentityDocs()) {
               <button type="button" class="review-block__edit" (click)="editFromReview(5)"><app-icon name="pencil" svgClass="w-3.5 h-3.5" /> Editar</button>
+              }
             </header>
             <dl class="review-grid">
+              @if (requiresIdentityDocs()) {
               <div><dt>DNI (anverso)</dt><dd class="truncate">{{ finalDocuments?.idFront?.name ?? 'Sin adjuntar' }}</dd></div>
               <div><dt>DNI (reverso)</dt><dd class="truncate">{{ finalDocuments?.idBack?.name ?? 'Sin adjuntar' }}</dd></div>
+              }
               @if (altaMode() === 'automatica' && invoiceFile()) { <div class="col-span-full"><dt>Factura</dt><dd class="truncate">{{ invoiceFile()?.name }}</dd></div> }
             </dl>
           </section>
+          }
         </div>
 
         <button type="button" class="sx-btn w-full group" (click)="confirmRegister()">
@@ -316,16 +344,16 @@
         <aside class="wz-aside wz-aside--tint">
           <ng-container *ngTemplateOutlet="wzChip" />
           <div class="flex flex-col">
-            <span class="wz-big">{{ pad(wizardStage() + 1) }}<small>/{{ pad(stages.length) }}</small></span>
-            <span class="wz-big-name">{{ stages[wizardStage()] }}</span>
+            <span class="wz-big">{{ pad(wizardStage() + 1) }}<small>/{{ pad(stages().length) }}</small></span>
+            <span class="wz-big-name">{{ stages()[wizardStage()] }}</span>
             <div class="mt-3"><ol class="flex items-center gap-1 m-0 p-0 list-none">
-              @for (st of stages; track st; let i = $index) {
+              @for (st of stages(); track st; let i = $index) {
               <li class="flex-1"><span class="wizard-seg" [class.is-done]="i < wizardStage()" [class.is-current]="i === wizardStage()"></span></li>
               }
             </ol></div>
           </div>
           <ol class="wz-tlist">
-            @for (st of stages; track st; let i = $index) {
+            @for (st of stages(); track st; let i = $index) {
             <li [class.is-done]="i < wizardStage()" [class.is-current]="i === wizardStage()">
               @if (i < wizardStage()) { <app-icon name="check" svgClass="w-3.5 h-3.5 wz-tlist-check" /> } @else { <span class="wz-tick"></span> }
               {{ st }}

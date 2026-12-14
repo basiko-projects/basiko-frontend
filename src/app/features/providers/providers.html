@@ -32,11 +32,18 @@
   </td>
   <td class="py-3.5 px-6 align-middle"><span class="font-medium text-sm text-sx-text">{{ p.name }}</span></td>
   <td class="py-3.5 px-6 align-middle text-center">
-    @if (p.externalIntegrationCode) {
-    <span class="dt-dot is-blue">{{ p.externalIntegrationCode }}</span>
-    } @else {
-    <span class="text-xs text-sx-text-3">—</span>
-    }
+    <div class="flex flex-col items-center gap-1">
+      @if (p.externalIntegrationCode) {
+      <span class="dt-dot is-blue">{{ p.externalIntegrationCode }}</span>
+      } @else {
+      <span class="text-xs text-sx-text-3">—</span>
+      }
+      @if (p.requiresIdentityDocuments) {
+      <span class="inline-flex items-center gap-1 text-[0.74rem] text-sx-text-2" title="El alta con este proveedor exige fotos del DNI">
+        <app-icon name="identification" svgClass="w-3.5 h-3.5" /> Pide DNI
+      </span>
+      }
+    </div>
   </td>
   <td class="py-3.5 px-6 align-middle text-sx-text-2 text-[0.82rem]">{{ p.createdAt | date:'dd/MM/yyyy' }}</td>
   <td class="py-3.5 px-6 pr-12 align-middle text-center">
@@ -91,6 +98,14 @@
       <label class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Integración externa</label>
       <p-select [options]="integrationOpts" [(ngModel)]="externalIntegrationCode" optionLabel="label" optionValue="value"
         [appendTo]="'body'" class="w-full" />
+    </div>
+
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex flex-col gap-0.5">
+        <label for="prov-dni" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Exige DNI en el alta</label>
+        <span class="text-[0.76rem] text-sx-text-3">Se pedirán fotos del DNI (anverso y reverso) al dar de alta un suministro con este proveedor.</span>
+      </div>
+      <p-toggleswitch inputId="prov-dni" [(ngModel)]="requiresIdentityDocuments" />
     </div>
   </div>
   <ng-template pTemplate="footer">

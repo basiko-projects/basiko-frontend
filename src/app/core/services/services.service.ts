@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { ServiceDetail, ServiceGroup, CreateServiceDto, CreateServiceResponse, CreateBoePeriodsDto, CreateOmieDistributionDto, GanaSyncResult } from '../models/service.model';
+import { ServiceDetail, ServiceGroup, CreateServiceDto, CreateServiceResponse, CreateBoePeriodsDto, CreateOmieDistributionDto, GanaSyncResult, TariffGasDetail, UpdateTariffGasDetailDto } from '../models/service.model';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -49,6 +49,15 @@ export class ServicesService {
 
   updateProduct(tariffId: number, productId: number, dto: any): Observable<any> {
     return this.http.put(`${environment.apiUrl}/tariffs/${tariffId}/products/${productId}`, dto);
+  }
+
+  /** Gas no tiene productos: su precio y comisión viven en el gas-detail de la tarifa */
+  getGasDetail(tariffId: number): Observable<TariffGasDetail> {
+    return this.http.get<TariffGasDetail>(`${environment.apiUrl}/tariffs/${tariffId}/gas-detail`);
+  }
+
+  updateGasDetail(tariffId: number, dto: UpdateTariffGasDetailDto): Observable<TariffGasDetail> {
+    return this.http.put<TariffGasDetail>(`${environment.apiUrl}/tariffs/${tariffId}/gas-detail`, dto);
   }
 
   createBoe(id: number, dto: CreateBoePeriodsDto): Observable<any> {

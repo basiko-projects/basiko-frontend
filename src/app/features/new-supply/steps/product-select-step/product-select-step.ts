@@ -68,6 +68,8 @@ export class ProductSelectStep implements OnChanges {
 
 
   @Input() products: EligibleProduct[] = [];
+  /** Gas: cada tarjeta es una tarifa (no hay productos). Precio de energía €/kWh y término fijo €/día del gas-detail. */
+  @Input() isGas = false;
   @Input() loading = false;
   @Input() error = '';
   /** Producto ya elegido (al volver a editar desde la revisión) */
@@ -118,6 +120,24 @@ export class ProductSelectStep implements OnChanges {
     event.stopPropagation();
     this.pricesError.set('');
     this.loadingPrices.set(p.id);
+    if (this.isGas) {
+      this.svc.getGasDetail(p.tariffId).subscribe({
+        next: d => {
+          this.loadingPrices.set(null);
+          this.viewingPrices.set({
+            ...p,
+            name: d.name || p.name,
+            energyPeriods: [{ period: 'P1', priceKwh: d.marginKwh, baseValue: null }],
+            powerPeriods:  d.fixedTermDay != null ? [{ period: 'P1', priceKwDay: d.fixedTermDay }] : [],
+          });
+        },
+        error: () => {
+          this.loadingPrices.set(null);
+          this.pricesError.set('No se pudo cargar el precio de la tarifa.');
+        },
+      });
+      return;
+    }
     this.svc.getProductById(p.tariffId, p.id).subscribe({
       next: detail => {
         this.loadingPrices.set(null);
@@ -156,6 +176,17 @@ export class ProductSelectStep implements OnChanges {
   }
   /** El catálogo no trae descripción: se redacta a partir de los datos del producto */
   describe(p: any): string {
+    if (this.isGas) {
+      const kwh  = p.energyPeriods?.[0]?.priceKwh;
+      const fijo = p.powerPeriods?.[0]?.priceKwDay;
+      const parts = [this.typeLabel(p) === 'Indexado'
+        ? 'El precio del gas se actualiza con el mercado.'
+        : 'El precio del gas no cambia durante el contrato.'];
+      if (kwh != null)  parts.push(`Energía: ${this.fmt(kwh)} €/kWh.`);
+      if (fijo != null) parts.push(`Término fijo: ${this.fmt(fijo)} €/día.`);
+      parts.push(`Disponible para la tarifa de gas ${p.tariffName}${p.providerName ? ' de ' + p.providerName : ''}.`);
+      return parts.join(' ');
+    }
     const parts: string[] = [];
     const t = this.typeLabel(p);
     if (t === 'Indexado') parts.push('El precio de la energía se actualiza con el mercado eléctrico.');

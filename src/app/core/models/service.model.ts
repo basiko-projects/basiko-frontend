@@ -41,6 +41,8 @@ export interface ServiceTariffProduct {
   /** Id de tarifa en el catálogo de la integración externa (ej. Gana) — sin esto, un producto de un
    *  proveedor con integración activa nunca se puede enviar (el suministro queda en Failed). */
   externalTariffId?:      string | null;
+  /** Lo hereda del proveedor: el alta directa con este producto exige DniFront y DniBack (si no, 400) */
+  requiresIdentityDocuments?: boolean;
   energyPeriods?:         EnergyPeriodDto[];
   powerPeriods?:          PowerPeriodDto[];
 }
@@ -62,12 +64,67 @@ export interface ServiceTariffOmieDistribution {
   periods:    { period: string; factor: number }[];
 }
 
+/** Precio de una tarifa de GAS en GET /api/services: va en `tariff.gas`. Gas no tiene productos
+ *  (`products` llega siempre vacío): la tarifa misma es lo que se contrata. */
+export interface ServiceTariffGas {
+  name?:                  string | null;
+  productType:            string;            // FIXED | INDEXED
+  priceKwh:               number | null;
+  fixedTermMonthly:       number | null;
+  indexMargin?:           number | null;
+  fixedCommissionAmount?: number | null;
+  /** Proveedor de la tarifa (Gana u otro). Opcional: hoy el backend aún no lo envía en gas. */
+  providerId?:            string | null;
+  providerName?:          string | null;
+  providerLogoUrl?:       string | null;
+  /** Lo hereda del proveedor: el alta directa con esta tarifa exige DniFront y DniBack (si no, 400) */
+  requiresIdentityDocuments?: boolean;
+  /** Id de la tarifa en el catálogo del proveedor integrado — sin él, si el proveedor tiene integración,
+   *  los suministros de gas con esta tarifa no se pueden enviar */
+  externalTariffId?:      string | null;
+}
+
+/** GET /api/tariffs/{tariffId}/gas-detail */
+export interface TariffGasDetail {
+  id:                    number;
+  tariffId:              number;
+  name:                  string;
+  productType:           string;
+  fixedTermDay:          number | null;
+  marginKwh:             number | null;
+  indexMargin:           number | null;
+  commissionKwh:         number | null;
+  fixedCommissionAmount: number | null;
+  externalTariffId:      string | null;
+  providerId?:           string | null;
+  providerName?:         string | null;
+  providerLogoUrl?:      string | null;
+}
+
+/** Valores de productType en gas (enum GasProductType del backend) */
+export type GasProductType = 'FIXED' | 'INDEXED_PVP' | 'INDEXED_TTF';
+
+/** PUT /api/tariffs/{tariffId}/gas-detail — upsert.
+ *  - Sin gas-detail todavía: lo crea (201); productType, marginKwh y fixedTermDay obligatorios.
+ *  - Tarifa sincronizada (con externalTariffId): solo se aplican name y fixedCommissionAmount; el resto se ignora.
+ *  - Sin sincronizar: se aplica todo (204). productType distinto de FIXED exige indexMargin. */
+export interface UpdateTariffGasDetailDto {
+  name:                  string;
+  fixedCommissionAmount: number | null;
+  productType?:          GasProductType;
+  marginKwh?:            number | null;
+  fixedTermDay?:         number | null;
+  indexMargin?:          number | null;
+  providerId?:           string | null;
+}
+
 export interface ServiceTariff {
   id:                 number;
   name:               string;
   code:               string | null;
   isActive?:          boolean;
   pricing?:           ServiceTariffPricing;
+  gas?:               ServiceTariffGas;
   products?:          ServiceTariffProduct[];
   boePeriods?:        ServiceTariffBoePeriod[];
   omieDistributions?: ServiceTariffOmieDistribution[];

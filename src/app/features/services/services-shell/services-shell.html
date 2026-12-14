@@ -55,6 +55,79 @@
       <app-icon name="plus" svgClass="w-4 h-4" /> Nueva tarifa
     </button>
   </div>
+  } @else if (isGas) {
+  <!-- GAS: todas las tarifas en una tabla (no tienen productos; de cualquier proveedor) -->
+  <div class="pt-4">
+    @if (gasError() && !editingGas()) {
+    <div class="flex items-center gap-2 py-2.5 px-3 mb-3 rounded-xl bg-sx-red-bg text-sx-red text-[0.8rem]">
+      <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ gasError() }}
+    </div>
+    }
+    <app-data-table title="Tarifas de gas" [columns]="gasColumns" [rows]="sortedTarifas()"
+      [total]="sortedTarifas().length" [page]="1" [pageSize]="sortedTarifas().length || 20" [searchable]="false"
+      [rowTemplate]="gasRowTpl" emptyMessage="Sin tarifas de gas">
+      <p-button dtActions label="Nueva tarifa" icon="pi pi-plus" size="small" (onClick)="showNewTarifaForm = true" />
+    </app-data-table>
+    <p class="m-0 mt-3 text-[0.78rem] text-sx-text-3">Las tarifas sincronizadas actualizan sus precios solas; en ellas solo se editan el nombre y la comisión.</p>
+
+    <ng-template #gasRowTpl let-t>
+      <td class="py-3.5 px-6 pl-12 align-middle text-sm">
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="font-semibold text-sx-text">{{ t.code || t.name }}</span>
+          <span class="text-[0.78rem] text-sx-text-3 truncate">{{ t.gas?.name || t.name }}</span>
+        </div>
+      </td>
+      @if (t.gas; as g) {
+      <td class="py-3.5 px-6 align-middle text-sm text-center text-sx-text-2">{{ typeLabel(g.productType) }}</td>
+      <td class="py-3.5 px-6 align-middle text-sm text-center tabular-nums text-sx-text">{{ g.priceKwh ?? '—' }}</td>
+      <td class="py-3.5 px-6 align-middle text-sm text-center tabular-nums text-sx-text">{{ g.fixedTermMonthly ?? '—' }}</td>
+      <td class="py-3.5 px-6 align-middle text-sm text-center tabular-nums">
+        @if (g.fixedCommissionAmount != null) {
+        <span class="text-sx-text">{{ g.fixedCommissionAmount }} €</span>
+        } @else {
+        <span class="inline-flex items-center gap-1 text-[0.78rem] font-medium text-[#B45309]"
+          title="Sin comisión fija no se puede dar de alta directa con esta tarifa">
+          <app-icon name="exclamation-triangle" svgClass="w-3.5 h-3.5" /> Sin definir
+        </span>
+        }
+      </td>
+      <td class="py-3.5 px-6 align-middle text-sm">
+        <div class="flex flex-col items-center gap-1">
+          @if (g.providerName) {
+          <span class="inline-flex items-center gap-1.25 text-xs text-sx-text-2">
+            @if (g.providerLogoUrl) { <img [src]="g.providerLogoUrl" [alt]="g.providerName" class="w-4 h-4 rounded object-contain" /> }
+            {{ g.providerName }}
+          </span>
+          } @else {
+          <span class="text-xs text-sx-text-3">—</span>
+          }
+          @if (g.externalTariffId) {
+          <span class="dt-dot is-green text-[0.74rem]!">Sincronizada</span>
+          } @else if (gasMissingExternalTariff(g)) {
+          <span class="inline-flex items-center gap-1 text-[0.74rem] font-medium text-[#B45309]"
+            title="El proveedor tiene integración pero esta tarifa no está vinculada a su catálogo — los suministros de gas con esta tarifa no se podrán enviar">
+            <app-icon name="exclamation-triangle" svgClass="w-3.5 h-3.5" /> Sin vincular
+          </span>
+          }
+        </div>
+      </td>
+      <td class="py-3.5 px-6 pr-12 align-middle text-sm">
+        <div class="flex justify-center">
+          <button class="dt-act" title="Editar" (click)="openGasEdit(t)">
+            @if (loadingGasFor() === t.id) { <app-basiko-loader [size]="14" /> } @else { <app-icon name="pencil" svgClass="w-4 h-4" /> }
+          </button>
+        </div>
+      </td>
+      } @else {
+      <td colspan="5" class="py-3.5 px-6 align-middle text-[0.8rem] text-sx-text-3 text-center">Sin precio configurado</td>
+      <td class="py-3.5 px-6 pr-12 align-middle text-sm">
+        <div class="flex justify-center">
+          <button class="dt-act" title="Configurar precio" (click)="openGasEdit(t)"><app-icon name="plus" svgClass="w-4 h-4" /></button>
+        </div>
+      </td>
+      }
+    </ng-template>
+  </div>
   } @else {
   <div class="flex items-center gap-1.5 pt-3 mb-5 flex-wrap">
     @for (t of sortedTarifas(); track t.id) {
@@ -72,8 +145,8 @@
   </div>
   }
 
-  <!-- Nivel 3: detalle de la tarifa seleccionada -->
-  @if (activeTarifa()) {
+  <!-- Nivel 3: detalle de la tarifa seleccionada (gas ya lo muestra todo en su tabla) -->
+  @if (activeTarifa() && !isGas) {
   <div>
 
     <!-- Header -->
@@ -92,7 +165,7 @@
       }
     </div>
 
-    <!-- Productos -->
+    <!-- Productos (solo LUZ: gas no tiene productos) -->
     @if (activeContentTab() === 'productos') {
     <div>
       <app-data-table title="Productos" [columns]="productColumns" [rows]="activeTarifa()!.products ?? []"
@@ -253,44 +326,6 @@
       } @else {
       <div class="flex items-center gap-2.5 py-8 justify-center text-sx-text-3 text-[13px]">
         <app-icon name="chart-bar" svgClass="w-5.5 h-5.5" /><span>Sin distribuciones OMIE</span></div>
-      }
-    </div>
-    }
-
-    <!-- Productos GAS -->
-    @if (activeContentTab() === 'gas-productos') {
-    <div>
-      <div class="flex items-center justify-between mb-3">
-        <span class="text-sm font-semibold text-sx-text">Productos</span>
-        <button
-          class="inline-flex items-center gap-1.25 py-1.5 px-3 rounded-full bg-sx-primary text-white border-none text-xs font-medium cursor-pointer hover:bg-sx-primary-btn transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97]"
-          (click)="showProductoLuz = true">
-          <app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nuevo producto
-        </button>
-      </div>
-      @if (activeTarifa()!.pricing; as pr) {
-      <div class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
-        @if (pr.gasProductType) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
-            class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Tipo gas</span><strong
-            class="text-sm font-semibold text-sx-text">{{ pr.gasProductType }}</strong></div>
-        }
-        @if (pr.priceKwh != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
-            class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Precio €/kWh</span><strong
-            class="text-sm font-semibold text-sx-text">{{ pr.priceKwh }}</strong></div>
-        }
-        @if (pr.fixedTermMonthly != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
-            class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Término fijo mensual</span><strong
-            class="text-sm font-semibold text-sx-text">{{ pr.fixedTermMonthly }} €</strong></div>
-        }
-        @if (pr.indexMargin != null) {
-        <div class="flex flex-col gap-1 py-3 px-3.5 bg-sx-surface border border-sx-border rounded-2xl"><span
-            class="text-[11px] font-semibold uppercase tracking-wide text-sx-text-3">Margen índice</span><strong
-            class="text-sm font-semibold text-sx-text">{{ pr.indexMargin }}</strong></div>
-        }
-      </div>
       }
     </div>
     }
@@ -518,4 +553,83 @@
 <app-omie-luz-form [tariffId]="activeTarifa()!.id" [tariffCode]="activeTarifa()!.code ?? ''"
   [editOmie]="editingOmieData" (saved)="onModalSaved(); showOmie = false; editingOmieData = null"
   (cancelled)="showOmie = false; editingOmieData = null" />
+}
+
+<!-- Tarifa de gas (PUT gas-detail, upsert): sincronizada → solo nombre y comisión; si no, también precios y proveedor -->
+@if (editingGas(); as eg) {
+<p-dialog [visible]="true" [header]="(eg.isNew ? 'Configurar tarifa de gas · ' : 'Editar tarifa de gas · ') + eg.code" [modal]="true"
+  [style]="{ width: '520px' }" [draggable]="false" [closable]="true" (onHide)="closeGasEdit()">
+  <div class="flex flex-col gap-[1.1rem]">
+    <p class="text-[0.8rem] text-sx-text-3 m-0 mb-1">
+      @if (eg.synced) { Tarifa sincronizada con el proveedor: sus precios se actualizan al sincronizar. Aquí se editan el nombre y la comisión. }
+      @else { Esta tarifa no se sincroniza: sus precios se cargan aquí. }
+    </p>
+    @if (gasError()) {
+    <div class="flex items-center gap-2 py-2.5 px-3 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-[0.8rem]">
+      <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ gasError() }}
+    </div>
+    }
+    <div class="flex flex-col gap-1.5">
+      <label for="gas-name" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Nombre *</label>
+      <input id="gas-name" pInputText [(ngModel)]="gasForm.name" placeholder="Ej: Gas Segmento RL.1" class="w-full"
+        [class.field-error]="gasSubmitted && gasInvalid('name')" />
+      @if (gasSubmitted && gasInvalid('name')) { <span class="text-[0.76rem] text-sx-red">Este campo es obligatorio</span> }
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label for="gas-commission" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Comisión fija (€)</label>
+      <input id="gas-commission" pInputText type="number" min="0" step="0.01" [(ngModel)]="gasForm.fixedCommissionAmount" placeholder="Ej: 50" class="w-full" />
+      <span class="text-[0.76rem] text-sx-text-3">Sin comisión fija, esta tarifa no se puede usar en el alta directa.</span>
+    </div>
+
+    @if (eg.synced) {
+    <div class="grid grid-cols-2 gap-2.5 text-[0.8rem]">
+      <div class="flex flex-col gap-0.5 py-2.5 px-3 bg-sx-surface-2 rounded-lg">
+        <span class="text-sx-text-3">Energía</span>
+        <strong class="font-semibold text-sx-text tabular-nums">{{ gasForm.marginKwh ?? '—' }} €/kWh</strong>
+      </div>
+      <div class="flex flex-col gap-0.5 py-2.5 px-3 bg-sx-surface-2 rounded-lg">
+        <span class="text-sx-text-3">Término fijo</span>
+        <strong class="font-semibold text-sx-text tabular-nums">{{ gasForm.fixedTermDay ?? '—' }} €/día</strong>
+      </div>
+    </div>
+    } @else {
+    <div class="grid grid-cols-2 gap-3 max-[520px]:grid-cols-1">
+      <div class="flex flex-col gap-1.5">
+        <label for="gas-type" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Tipo *</label>
+        <p-select inputId="gas-type" [options]="gasTypeOpts" [(ngModel)]="gasForm.productType" optionLabel="label" optionValue="value"
+          [appendTo]="'body'" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="gas-provider" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Proveedor</label>
+        <p-select inputId="gas-provider" [options]="providerOpts()" [(ngModel)]="gasForm.providerId" optionLabel="label" optionValue="value"
+          placeholder="Sin proveedor" [showClear]="true" [appendTo]="'body'" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="gas-kwh" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Energía (€/kWh) *</label>
+        <input id="gas-kwh" pInputText type="number" min="0" step="0.000001" [(ngModel)]="gasForm.marginKwh" placeholder="Ej: 0.104891" class="w-full"
+          [class.field-error]="gasSubmitted && gasInvalid('marginKwh')" />
+        @if (gasSubmitted && gasInvalid('marginKwh')) { <span class="text-[0.76rem] text-sx-red">Este campo es obligatorio</span> }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="gas-fixed" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Término fijo (€/día) *</label>
+        <input id="gas-fixed" pInputText type="number" min="0" step="0.000001" [(ngModel)]="gasForm.fixedTermDay" placeholder="Ej: 0.125918" class="w-full"
+          [class.field-error]="gasSubmitted && gasInvalid('fixedTermDay')" />
+        @if (gasSubmitted && gasInvalid('fixedTermDay')) { <span class="text-[0.76rem] text-sx-red">Este campo es obligatorio</span> }
+      </div>
+      @if (gasForm.productType !== 'FIXED') {
+      <div class="flex flex-col gap-1.5 col-span-full">
+        <label for="gas-index" class="text-[0.78rem] font-semibold text-sx-text-2 uppercase tracking-wide">Margen sobre índice *</label>
+        <input id="gas-index" pInputText type="number" step="0.000001" [(ngModel)]="gasForm.indexMargin" placeholder="Ej: 0.012" class="w-full"
+          [class.field-error]="gasSubmitted && gasInvalid('indexMargin')" />
+        @if (gasSubmitted && gasInvalid('indexMargin')) { <span class="text-[0.76rem] text-sx-red">Obligatorio en tarifas indexadas</span> }
+      </div>
+      }
+    </div>
+    }
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="closeGasEdit()" [disabled]="savingGas()" />
+    <p-button [label]="eg.isNew ? 'Crear' : 'Guardar cambios'" icon="pi pi-check" (onClick)="saveGas()" [loading]="savingGas()" />
+  </ng-template>
+</p-dialog>
 }

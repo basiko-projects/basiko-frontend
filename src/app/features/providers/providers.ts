@@ -11,6 +11,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { SelectModule } from 'primeng/select';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
@@ -23,7 +24,7 @@ import { Icon } from '../../shared/components/icon/icon';
   standalone: true,
   imports: [
     DatePipe, FormsModule,
-    ButtonModule, DialogModule, InputTextModule, PasswordModule, SelectModule,
+    ButtonModule, DialogModule, InputTextModule, PasswordModule, SelectModule, ToggleSwitchModule,
     ToastModule, ConfirmDialogModule,
     BasikoLoader, DataTableComponent, Icon,
   ],
@@ -48,6 +49,7 @@ export class ProvidersComponent implements OnInit {
   logoFile: File | null = null;
   logoPreviewUrl: string | null = null;
   externalIntegrationCode: ExternalIntegrationCode | null = null;
+  requiresIdentityDocuments = false;
   submitted = false;
 
   integrationOpts: { label: string; value: ExternalIntegrationCode | null }[] = [
@@ -103,6 +105,7 @@ export class ProvidersComponent implements OnInit {
     this.logoFile = null;
     this.logoPreviewUrl = null;
     this.externalIntegrationCode = null;
+    this.requiresIdentityDocuments = false;
     this.dialogVisible = true;
   }
 
@@ -114,6 +117,7 @@ export class ProvidersComponent implements OnInit {
     this.logoFile = null;
     this.logoPreviewUrl = p.logoUrl;
     this.externalIntegrationCode = p.externalIntegrationCode ?? null;
+    this.requiresIdentityDocuments = !!p.requiresIdentityDocuments;
     this.dialogVisible = true;
   }
 
@@ -133,6 +137,7 @@ export class ProvidersComponent implements OnInit {
     form.append('Name', this.name);
     if (this.logoFile) form.append('Logo', this.logoFile);
     form.append('ExternalIntegrationCode', this.externalIntegrationCode ?? '');
+    form.append('RequiresIdentityDocuments', String(this.requiresIdentityDocuments));
 
     this.saving.set(true);
     const obs$ = this.isEdit

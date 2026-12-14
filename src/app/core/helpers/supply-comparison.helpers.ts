@@ -44,7 +44,8 @@ function estimateLuzTariffTotal(luz: LuzOcrResult, tariff: ServiceTariff): numbe
 }
 
 function estimateGasTariffTotal(gas: GasOcrResult, tariff: ServiceTariff): number | null {
-  const pr = tariff.pricing;
+  // Gas no tiene productos: el precio va en tariff.gas (respaldo: pricing de respuestas antiguas)
+  const pr = tariff.gas ?? tariff.pricing;
   if (!pr || pr.priceKwh == null) return null;
 
   const dias = gas.diasFacturacion || 30;
