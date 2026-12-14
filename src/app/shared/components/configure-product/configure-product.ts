@@ -1,18 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, EventEmitter, HostListener, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 import { ServiceTariff } from '../../../core/models/service.model';
 import { LuzOcrResult } from '../../../core/models/comparison.model';
 import { computeComparison } from '../../../core/helpers/calculator.helpers';
 import { Icon } from '../icon/icon';
+import { ProviderLogoService, initials } from '../../services/provider-logo.service';
+import { describeProduct, fmtPrice, productTypeLabel } from '../../utils/product-text';
+import { ServiceTariffProduct } from '../../../core/models/service.model';
 
 @Component({
   selector: 'app-configure-product',
-  imports: [DecimalPipe, FormsModule, ButtonModule, DialogModule, SelectModule, InputTextModule, Icon],
+  imports: [DecimalPipe, NgTemplateOutlet, FormsModule, SelectModule, InputTextModule, Icon],
   templateUrl: './configure-product.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,6 +48,29 @@ export class ConfigureProduct implements OnInit {
     producto: this.producto(),
     precioMedio: this.precioMedio(),
   }, this.ocr));
+
+  @HostListener('document:keydown.escape') onEsc() { this.closed.emit(); }
+
+  /** Producto elegido completo (logo, tipo, períodos) */
+  selected = computed<ServiceTariffProduct | null>(() => this.tariff.products?.find(p => p.name === this.producto()) ?? null);
+  products = computed(() => (this.tariff.products ?? []).filter(p => p.isActive && p.fixedCommissionAmount != null));
+  tariffName = computed(() => this.tariff.code ?? this.tariff.name);
+  description = computed(() => describeProduct(this.selected(), this.tariffName()));
+  typeLabel = computed(() => productTypeLabel(this.selected()));
+
+  // ── Logo de la compañía (prueba varias direcciones antes de poner las iniciales) ──
+  private logos = inject(ProviderLogoService);
+  private logoTry = signal<Record<string, number>>({});
+  logoFor(p: ServiceTariffProduct | null): string | null {
+    if (!p) return null;
+    return this.logos.candidates(p)[this.logoTry()[p.name] ?? 0] ?? null;
+  }
+  logoError(p: ServiceTariffProduct) {
+    console.warn('[Basiko] No carga el logo del proveedor', p.providerName, this.logoFor(p));
+    this.logoTry.update(m => ({ ...m, [p.name]: (m[p.name] ?? 0) + 1 }));
+  }
+  initials = initials;
+  fmt = fmtPrice;
 
   ahorroCardClasses(negative: boolean): string {
     const base = 'border rounded-lg p-4 flex flex-col gap-1';

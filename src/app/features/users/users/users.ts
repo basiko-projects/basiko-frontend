@@ -20,13 +20,16 @@ import { BillingContextService } from '../../../shared/services/billing-context.
 import { CommissionRatesDialogComponent } from '../../../shared/components/commission-rates-dialog/commission-rates-dialog';
 import { Icon } from '../../../shared/components/icon/icon';
 
+import { InitialsPipe } from '../../../shared/utils/initials.pipe';
+import { PillSelect } from '../../../shared/components/pill-select/pill-select';
+
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [
+  imports: [InitialsPipe, 
     DatePipe, FormsModule,
     ButtonModule, TagModule, SelectModule, TooltipModule, ToastModule, ConfirmDialogModule, PopoverModule,
-    UserFormComponent, DataTableComponent, CommissionRatesDialogComponent, Icon,
+    UserFormComponent, DataTableComponent, PillSelect, CommissionRatesDialogComponent, Icon,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './users.html',
@@ -49,6 +52,16 @@ export class UsersComponent implements OnInit {
   pageSize      = 10;
   commissionTarget = signal<UserItem | null>(null);
 
+  /** Usuario cuyo menú de acciones está abierto */
+  menuUser = signal<UserItem | null>(null);
+  openMenu(ev: Event, u: UserItem, pop: Popover) {
+    if (this.menuUser()?.id === u.id) { pop.hide(); return; }
+    const target = (ev.currentTarget ?? ev.target) as HTMLElement;
+    pop.hide();
+    this.menuUser.set(u);
+    setTimeout(() => pop.show(ev, target));
+  }
+
   get tableColumns(): DataTableColumn[] {
     return [
       { key: 'user',     label: 'Usuario' },
@@ -66,10 +79,10 @@ export class UsersComponent implements OnInit {
   filterVerified: boolean | null  = null;
 
   roleOpts = [
-    { label: 'Admin',       value: 'Admin' as UserRole       },
-    { label: 'Cliente',     value: 'Client' as UserRole      },
-    { label: 'Colaborador', value: 'Collaborator' as UserRole },
-    { label: 'Agencia',     value: 'Agency' as UserRole      },
+    { label: 'Admin',       value: 'Admin' as UserRole,        color: 'var(--sx-primary)' },
+    { label: 'Cliente',     value: 'Client' as UserRole,       color: '#94A3B8' },
+    { label: 'Colaborador', value: 'Collaborator' as UserRole, color: 'var(--sx-green)' },
+    { label: 'Agencia',     value: 'Agency' as UserRole,       color: '#7C5CDE' },
   ];
   activeOpts = [
     { label: 'Activos',   value: true  },
@@ -120,9 +133,13 @@ export class UsersComponent implements OnInit {
 
   /** PATCH /api/users/{id}/role — único mecanismo para cambiar el rol de un usuario. Binding de un solo sentido:
    *  u.role solo se actualiza si la llamada tiene éxito, así el <select> no cambia visualmente si falla. */
+  /** Usuario cuyo rol se está guardando (indicador en su selector) */
+  roleSavingId = signal<string | null>(null);
+
   onRoleChange(u: UserItem, newRole: UserRole) {
-    if (newRole === u.role) return;
-    this.svc.changeRole(u.id, newRole).subscribe({
+    if (newRole === u.role || this.roleSavingId()) return;
+    this.roleSavingId.set(u.id);
+    this.svc.changeRole(u.id, newRole).pipe(finalize(() => this.roleSavingId.set(null))).subscribe({
       next: () => {
         u.role = newRole;
         this.msg.add({ severity: 'success', summary: 'Rol actualizado', detail: `${u.fullName} ahora es ${this.roleLabel(newRole)}.` });
@@ -179,11 +196,4 @@ export class UsersComponent implements OnInit {
     if (e.key === 'verified') verificadoPop.toggle(e.event);
   }
 
-  roleSelectClasses(role: string): string {
-    const base = 'py-1 px-2.5 rounded-lg text-[0.69rem] font-bold uppercase tracking-wider border-none cursor-pointer';
-    if (role === 'Collaborator') return `${base} bg-sx-green-bg text-sx-green`;
-    if (role === 'Agency')       return `${base} bg-[rgba(139,92,246,.12)] text-[#7C5CDE]`;
-    if (role === 'Client')       return `${base} bg-sx-surface-2 text-sx-text-2`;
-    return `${base} bg-sx-primary-bg text-sx-primary`;
-  }
 }

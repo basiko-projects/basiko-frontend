@@ -9,4 +9,6 @@ export interface Provider {
   createdAt:               string;
   updatedAt:               string;
   externalIntegrationCode: ExternalIntegrationCode | null;
+  /** El alta de un suministro con este proveedor exige fotos del DNI (anverso y reverso) */
+  requiresIdentityDocuments?: boolean;
 }

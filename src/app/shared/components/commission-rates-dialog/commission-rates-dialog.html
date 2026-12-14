@@ -3,43 +3,53 @@
 
   @if (loading()) {
   <div class="flex items-center justify-center gap-2 py-8 text-sx-text-3 text-[0.85rem]">
-    <app-basiko-loader [size]="16" /> Cargando...
+    <app-basiko-loader [size]="16" /> Cargando…
   </div>
   } @else {
 
   @if (loadError) {
-  <div class="flex items-center gap-2 py-2.5 px-3 mb-3.5 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.82rem]">
-    <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
+  <div class="flex items-center gap-2 py-2.5 px-3.5 mb-4 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-[0.82rem]">
+    <app-icon name="exclamation-circle" svgClass="w-4 h-4 shrink-0" />
     <span>{{ loadError }}</span>
   </div>
   }
 
-  <div class="flex flex-col gap-3">
-    @for (row of rows; track row.serviceType) {
-    <div class="flex flex-col gap-1">
+  <p class="text-[0.82rem] text-sx-text-2 m-0 mb-4">Importe fijo que se le paga por cada suministro optimizado de cada tipo.</p>
+
+  <div class="flex flex-col rounded-xl shadow-[inset_0_0_0_1px_var(--sx-border)] overflow-hidden">
+    @for (row of rows; track row.serviceType; let last = $last) {
+    <div class="flex flex-col gap-1 py-3 px-4" [class.border-b]="!last" [class.border-sx-border]="!last">
       <div class="flex items-center gap-3">
-        <span class="w-18 shrink-0 text-[0.85rem] font-semibold text-sx-text">{{ row.label }}</span>
-        <div class="flex-1 flex items-center gap-1.5">
-          <span class="text-sx-text-3 text-[0.85rem]">€</span>
-          <input pInputText type="number" min="0" step="0.01" [(ngModel)]="row.amount" class="w-full" />
-        </div>
-        @if (maxFor(row.serviceType) !== null) {
-        <span class="shrink-0 text-[0.68rem] text-sx-text-3 whitespace-nowrap">máx. {{ maxFor(row.serviceType) }}€</span>
-        }
+        <span class="w-8 h-8 rounded-full grid place-items-center shrink-0 bg-sx-surface-2 text-sx-text-2">
+          <app-icon [name]="iconFor(row.serviceType)" svgClass="w-4 h-4" />
+        </span>
+        <span class="flex flex-col min-w-0 w-20 shrink-0">
+          <span class="text-[0.86rem] font-medium text-sx-text">{{ row.label }}</span>
+          @if (maxFor(row.serviceType) !== null) {
+          <span class="text-[0.7rem] text-sx-text-3 whitespace-nowrap">máx. {{ maxFor(row.serviceType) }} €</span>
+          }
+        </span>
+        <label class="flex-1 min-w-0 flex items-center gap-1.5 h-9 px-3 rounded-full bg-(--sx-raised) shadow-[inset_0_0_0_1px_var(--sx-border)] transition-shadow duration-300 focus-within:shadow-[inset_0_0_0_1px_var(--sx-primary-line),0_0_0_4px_var(--sx-primary-bg)]"
+          [style.box-shadow]="row.error ? 'inset 0 0 0 1px var(--sx-red)' : null">
+          <input type="number" min="0" step="0.01" [(ngModel)]="row.amount" [attr.aria-label]="'Comisión ' + row.label"
+            class="w-full min-w-0 border-none outline-none bg-transparent text-[0.86rem] text-sx-text tabular-nums text-right" />
+          <span class="text-sx-text-3 text-[0.82rem]">€</span>
+        </label>
         <button type="button"
-          class="shrink-0 w-20 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg border-none bg-sx-primary-btn text-white text-[0.78rem] font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:bg-sx-primary"
+          class="shrink-0 w-22 h-9 inline-flex items-center justify-center gap-1.5 rounded-full border-none text-[0.8rem] font-medium cursor-pointer transition-[background-color,transform] duration-200 active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+          [class]="row.saved ? 'bg-sx-green-bg text-sx-green' : 'bg-sx-primary-btn text-white enabled:hover:bg-sx-primary'"
           [disabled]="row.saving" (click)="save(row)">
           @if (row.saving) {
           <app-basiko-loader [size]="12" [onColor]="true" />
           } @else if (row.saved) {
-          <app-icon name="check" svgClass="w-3.5 h-3.5" />
+          <app-icon name="check" svgClass="w-3.5 h-3.5" /> Guardado
           } @else {
           Guardar
           }
         </button>
       </div>
       @if (row.error) {
-      <span class="text-[0.74rem] text-sx-red pl-[4.9rem]">{{ row.error }}</span>
+      <span class="text-[0.74rem] text-sx-red pl-11">{{ row.error }}</span>
       }
     </div>
     }

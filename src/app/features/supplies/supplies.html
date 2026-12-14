@@ -4,11 +4,11 @@
 <!-- Error banner -->
 @if (loadError) {
 <div
-  class="flex items-center gap-3 py-3 px-4 mb-4 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.85rem]">
+  class="flex items-center gap-3 py-3 px-4 mb-4 rounded-xl bg-sx-red-bg text-sx-red shadow-[inset_0_0_0_1px_rgba(220,53,69,0.22)] text-[0.85rem]">
   <app-icon name="exclamation-circle" svgClass="w-4 h-4" />
   <span>{{ loadError }}</span>
   <button
-    class="ml-auto bg-transparent border border-sx-red text-sx-red rounded-lg py-1 px-2.5 text-[0.8rem] cursor-pointer flex items-center gap-1 hover:bg-sx-red-bg"
+    class="ml-auto bg-white border-none shadow-[inset_0_0_0_1px_rgba(220,53,69,0.3)] text-sx-red rounded-full py-1 px-3 text-[0.8rem] cursor-pointer flex items-center gap-1 hover:bg-sx-red-bg"
     (click)="load()">
     <app-icon name="arrow-path" svgClass="w-4 h-4" /> Reintentar
   </button>
@@ -18,80 +18,202 @@
 <!-- Shared table -->
 <app-data-table title="Suministros" subtitle="Gestiona los contratos de suministro de todos los clientes"
   [columns]="tableColumns" [rows]="items" [total]="total" [page]="page" [pageSize]="pageSize" [loading]="loading()"
-  [sortOptions]="tableSortOptions" [rowTemplate]="rowTpl" [stickyFirstColumn]="true"
-  emptyMessage="No hay suministros con los filtros aplicados" (pageChange)="onPageChange($event)"
-  (sortChange)="onSortChange($event)" (pageSizeChange)="onPageSizeChange($event)"
+  [rowTemplate]="rowTpl" [showGoToPage]="false"
+  emptyMessage="Todavía no hay suministros dados de alta" emptyFilteredMessage="Ningún suministro coincide con la búsqueda o los filtros" [extraFiltersActive]="!!(dateFrom || dateTo)" (pageChange)="onPageChange($event)"
+  (pageSizeChange)="onPageSizeChange($event)"
   (filterIconClick)="onFilterIconClick($event, tipoPop, estadoPop)">
   <button dtActions type="button" [class]="dateFilterBtnClasses(!!(dateFrom || dateTo))"
     (click)="fechaPop.toggle($event)" title="Filtrar por fecha">
     <app-icon name="calendar" svgClass="w-3.5 h-3.5" />
   </button>
+  <a dtActions routerLink="/new-supply" class="sx-btn h-10! px-5! text-[0.86rem]! no-underline inline-flex items-center gap-1.5">
+    <app-icon name="plus" svgClass="w-4 h-4" /> Nuevo suministro
+  </a>
+
+  <!-- Vistas y columnas (solo administrador) -->
+  @if (isAdmin) {
+  <div dtToolbar class="sv-bar">
+    <div class="sv-tabs" role="tablist" aria-label="Vistas">
+      <button type="button" role="tab" class="sv-tab" [class.is-on]="!activeViewId()" [attr.aria-selected]="!activeViewId()" (click)="applyView(null)">Todos</button>
+      @for (v of views(); track v.id) {
+      <button type="button" role="tab" class="sv-tab" [class.is-on]="activeViewId() === v.id" [attr.aria-selected]="activeViewId() === v.id" (click)="applyView(v)">{{ v.name }}</button>
+      }
+      @if (activeView()) {
+      <button type="button" class="sv-icon" title="Opciones de la vista" aria-label="Opciones de la vista" (click)="viewMenu.toggle($event)"><app-icon name="ellipsis-horizontal" svgClass="w-4 h-4" /></button>
+      }
+      <button type="button" class="sv-add" (click)="openNamePop($event, namePop, 'new')"><app-icon name="plus" svgClass="w-3.5 h-3.5" /> Nueva vista</button>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap justify-end">
+      @if (isDirty()) {
+      <span class="sv-dirty">Cambios sin guardar</span>
+      @if (activeView()) {
+      <button type="button" class="sv-btn sv-btn--primary" (click)="saveView()">Guardar vista</button>
+      } @else {
+      <button type="button" class="sv-btn sv-btn--primary" (click)="openNamePop($event, namePop, 'new')">Guardar como vista</button>
+      }
+      }
+      <button type="button" class="sv-btn" (click)="colsPop.toggle($event)">
+        <app-icon name="adjustments-horizontal" svgClass="w-4 h-4" /> Columnas <span class="sv-count">{{ columns().length }}</span>
+      </button>
+    </div>
+  </div>
+  }
+  <button dtFooterAction type="button" (click)="exportExcel()" [disabled]="exporting() || loading() || !total"
+    class="inline-flex items-center gap-1.5 h-8 px-3.5 mr-2 rounded-full border-none bg-(--sx-raised) text-[0.8rem] font-medium text-sx-text cursor-pointer shadow-[inset_0_0_0_1px_var(--sx-border)] transition-[background-color,box-shadow,transform] duration-200 enabled:hover:bg-sx-surface-2 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
+    title="Descargar en Excel los suministros con los filtros actuales">
+    @if (exporting()) { <app-basiko-loader [size]="14" /> Exportando… } @else { <app-icon name="arrow-down-tray" svgClass="w-3.5 h-3.5 text-sx-primary-text" /> Exportar }
+  </button>
 </app-data-table>
 
 <!-- Filter popovers -->
 <p-popover #tipoPop>
-  <div class="flex flex-col gap-2.5 p-1 min-w-50">
-    <span class="text-[0.72rem] font-bold uppercase tracking-wide text-sx-text-3">Tipo de servicio</span>
+  <div class="flex flex-col gap-2.5 w-60">
+    <span class="text-[0.9rem] font-semibold text-sx-text">Tipo de servicio</span>
     <p-select [options]="categoryOpts" [(ngModel)]="filterCategory" optionLabel="label" optionValue="value"
       placeholder="Todos" [showClear]="true" (onChange)="search(); tipoPop.hide()" />
   </div>
 </p-popover>
 
 <p-popover #estadoPop>
-  <div class="flex flex-col gap-2.5 p-1 min-w-50">
-    <span class="text-[0.72rem] font-bold uppercase tracking-wide text-sx-text-3">Estado</span>
+  <div class="flex flex-col gap-2.5 w-60">
+    <span class="text-[0.9rem] font-semibold text-sx-text">Estado</span>
     <p-select [options]="statusOpts" [(ngModel)]="filterStatus" optionLabel="label" optionValue="value"
       placeholder="Todos" [showClear]="true" (onChange)="search(); estadoPop.hide()" />
   </div>
 </p-popover>
 
 <p-popover #fechaPop>
-  <div class="flex flex-col gap-2.5 p-1 min-w-55">
-    <span class="text-[0.72rem] font-bold uppercase tracking-wide text-sx-text-3">Rango de fechas</span>
-    <p-datepicker [(ngModel)]="dateFrom" placeholder="Desde" dateFormat="dd/mm/yy" [showIcon]="true" />
-    <p-datepicker [(ngModel)]="dateTo" placeholder="Hasta" dateFormat="dd/mm/yy" [showIcon]="true" />
+  <div class="flex flex-col gap-3 w-72">
+    <span class="text-[0.9rem] font-semibold text-sx-text">Fecha de alta</span>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-[0.76rem] font-medium text-sx-text-2">Desde</span>
+      <p-datepicker [(ngModel)]="dateFrom" placeholder="dd/mm/aaaa" dateFormat="dd/mm/yy" [showIcon]="true" iconDisplay="input" appendTo="body" styleClass="w-full" />
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-[0.76rem] font-medium text-sx-text-2">Hasta</span>
+      <p-datepicker [(ngModel)]="dateTo" placeholder="dd/mm/aaaa" dateFormat="dd/mm/yy" [showIcon]="true" iconDisplay="input" appendTo="body" styleClass="w-full" />
+    </label>
     <div class="flex justify-end gap-2 mt-1">
-      <button type="button"
-        class="py-1.5 px-3.5 rounded-lg text-[0.8rem] font-semibold cursor-pointer transition-all bg-transparent border border-sx-border text-sx-text-2 hover:bg-sx-surface-2"
-        (click)="clear(); fechaPop.hide()">Limpiar</button>
-      <button type="button"
-        class="py-1.5 px-3.5 rounded-lg text-[0.8rem] font-semibold cursor-pointer transition-all bg-sx-primary-btn border border-sx-primary-btn text-white hover:bg-sx-primary"
-        (click)="search(); fechaPop.hide()">Aplicar</button>
+      <button type="button" class="sv-btn" (click)="clear(); fechaPop.hide()">Limpiar</button>
+      <button type="button" class="sv-btn sv-btn--primary" (click)="search(); fechaPop.hide()">Aplicar</button>
     </div>
   </div>
 </p-popover>
 
-<!-- Row template -->
-<ng-template #rowTpl let-s let-isLast="isLast">
-  <td class="py-3.5 px-6 pl-12 align-middle text-sm font-medium text-[#292D32] sx-sticky-col-boundary" [class.sx-row-end]="isLast">
-    <span class="font-medium text-sm block max-w-55 whitespace-nowrap overflow-hidden text-ellipsis"
-      [title]="s.holderName">{{ s.holderName }}</span></td>
-  <td class="py-3.5 px-6 align-middle text-sm font-medium text-[#292D32]"><span class="text-sx-text-3">{{ s.holderEmail
-      }}</span></td>
-  <td class="py-3.5 px-6 align-middle text-sm font-medium text-[#292D32]">{{ s.holderPhone || '—' }}</td>
-  <td class="py-3.5 px-6 align-middle text-sm font-medium text-[#292D32]">{{ s.holderDni }}</td>
-  <td class="py-3.5 px-6 align-middle text-sm font-medium text-[#292D32]"><span class="text-sx-text-3">{{ s.userFullName
-      }}</span></td>
-  <td class="py-3.5 px-6 align-middle text-sm font-medium text-[#292D32] text-center">
-    <span [class]="typeBadgeClasses(s.serviceType)">
-      <app-icon [name]="typeIcon(s.serviceType)" svgClass="w-3.5 h-3.5" />
-      {{ s.serviceType }}
-    </span>
-  </td>
-  <td class="py-3.5 px-6 align-middle text-sm font-medium text-[#292D32]">{{ s.tariffCode || s.serviceName }}</td>
-  <td class="py-3.5 px-6 align-middle text-sm font-medium text-[#292D32] text-center">
-    <select [class]="statusBadgeClasses(s.status)" [ngModel]="s.status"
-      [disabled]="s.status === 'Cancelled' || completingId() === s.id || cancellingId() === s.id"
-      (ngModelChange)="onStatusChange(s, $event)">
-      @for (o of statusSelectOptions(s.status); track o.value) {
-      <option [ngValue]="o.value">{{ o.label }}</option>
+
+<!-- Columnas: las que se ven (ordenables) y las que se pueden añadir -->
+<p-popover #colsPop>
+  <div class="sv-cols">
+    <div class="flex items-center justify-between gap-3">
+      <span class="text-[0.9rem] font-semibold text-sx-text">Columnas</span>
+      <button type="button" class="sv-link" (click)="resetColumns()">Restablecer</button>
+    </div>
+    <span class="sv-cols-label">En la tabla</span>
+    <div class="flex flex-col gap-1">
+      @for (k of columns(); track k; let i = $index, last = $last) {
+      @let d = colDef(k);
+      <div class="sv-col-row">
+        <span class="flex-1 min-w-0 truncate">{{ d?.label }}</span>
+        @if (d?.fixed) { <span class="text-[0.7rem] text-sx-text-3">Fija</span> }
+        @else {
+        <button type="button" class="sv-mini" [disabled]="i <= 1" (click)="moveColumn(k, -1)" aria-label="Subir"><app-icon name="arrow-up" svgClass="w-3 h-3" /></button>
+        <button type="button" class="sv-mini" [disabled]="last" (click)="moveColumn(k, 1)" aria-label="Bajar"><app-icon name="arrow-down" svgClass="w-3 h-3" /></button>
+        <button type="button" class="sv-mini sv-mini--x" (click)="removeColumn(k)" aria-label="Quitar"><app-icon name="x-mark" svgClass="w-3 h-3" /></button>
+        }
+      </div>
       }
-    </select>
-  </td>
-  <td class="py-3.5 px-6 pr-12 align-middle text-sm font-medium text-[#292D32] text-center">
+    </div>
+    @if (hiddenByGroup().length) {
+    <span class="sv-cols-label mt-2">Añadir</span>
+    <div class="sv-cols-add">
+      @for (g of hiddenByGroup(); track g.group) {
+      <span class="sv-group">{{ g.group }}</span>
+      <div class="flex flex-wrap gap-1.5">
+        @for (c of g.cols; track c.key) {
+        <button type="button" class="sv-chip" (click)="addColumn(c.key)"><app-icon name="plus" svgClass="w-3 h-3" /> {{ c.label }}</button>
+        }
+      </div>
+      }
+    </div>
+    }
+  </div>
+</p-popover>
+
+<!-- Nombre de la vista (nueva o renombrar) -->
+<p-popover #namePop>
+  <form class="flex flex-col gap-3 p-1 w-64" (submit)="$event.preventDefault(); confirmName(namePop)">
+    <span class="text-[0.9rem] font-semibold text-sx-text">{{ nameMode() === 'rename' ? 'Renombrar vista' : 'Nueva vista' }}</span>
+    @if (nameMode() === 'new') { <span class="text-[0.78rem] text-sx-text-2 -mt-1.5">Guarda las columnas y los filtros que tienes ahora.</span> }
+    <input class="sv-input" [(ngModel)]="viewName" name="viewName" placeholder="Por ejemplo: Pendientes de gas" maxlength="40" autofocus />
+    <div class="flex justify-end gap-2">
+      <button type="button" class="sv-btn" (click)="namePop.hide()">Cancelar</button>
+      <button type="submit" class="sv-btn sv-btn--primary" [disabled]="!viewName.trim()">{{ nameMode() === 'rename' ? 'Guardar' : 'Crear vista' }}</button>
+    </div>
+  </form>
+</p-popover>
+
+<!-- Opciones de la vista abierta -->
+<p-popover #viewMenu>
+  <div class="ua-menu">
+    <button type="button" class="ua-item" (click)="viewMenu.hide(); openNamePop($event, namePop, 'rename')"><app-icon name="pencil" svgClass="w-4 h-4" /> Renombrar</button>
+    <div class="ua-menu-sep"></div>
+    <button type="button" class="ua-item ua-item--danger" (click)="viewMenu.hide(); deleteView()"><app-icon name="trash" svgClass="w-4 h-4" /> Eliminar vista</button>
+  </div>
+</p-popover>
+
+<!-- Row template -->
+<ng-template #rowTpl let-s>
+  @for (k of shownColumns(); track k) {
+  @switch (k) {
+  @case ('user') {
+      <td class="align-middle text-sm font-medium text-sx-text">
+        <span class="flex items-center gap-3 min-w-0">
+          <span class="dt-avatar bg-sx-surface-2 text-sx-text-2">{{ initials(s.holderName) }}</span>
+          <span class="font-medium text-sm block max-w-55 whitespace-nowrap overflow-hidden text-ellipsis" [title]="s.holderName">{{ s.holderName }}</span>
+        </span>
+      </td>
+  }
+  @case ('dni') {
+      <td class="align-middle text-sm font-medium text-sx-text"><span class="font-mono text-[0.82rem] text-sx-text-2">{{ s.holderDni || '—' }}</span></td>
+  }
+  @case ('status') {
+      <td class="align-middle text-sm font-medium text-sx-text text-center">
+        <app-pill-select [value]="s.status" [options]="statusSelectOptions(s.status)" ariaLabel="Estado"
+          [loading]="completingId() === s.id || cancellingId() === s.id" (changed)="onStatusChange(s, $event)" />
+      </td>
+  }
+  @case ('commercial') {
+      <td class="align-middle text-sm font-medium"><span class="text-sx-text-3">{{ s.userFullName || '—' }}</span></td>
+  }
+  @case ('type') {
+      <td class="align-middle text-sm font-medium text-center">
+        <span class="inline-flex items-center gap-1.5 text-[0.82rem] text-sx-text-2"><app-icon [name]="typeIcon(s.serviceType)" svgClass="w-4 h-4" />{{ typeLabel(s.serviceType) }}</span>
+      </td>
+  }
+  @case ('provider') {
+    @let pv = providerOf(s);
+    <td class="align-middle text-sm text-sx-text-2 whitespace-nowrap">
+      @if (pv) {
+      <span class="inline-flex items-center gap-2">
+        <span class="ps-logo">
+          @if (logoFor(s); as src) { <img [src]="src" [alt]="pv" (error)="logoError(s)" /> }
+          @else { <span class="ps-logo-initials">{{ initials(pv) }}</span> }
+        </span>
+        {{ pv }}
+      </span>
+      } @else { — }
+    </td>
+  }
+  @default {
+    @let d = colDef(k);
+    <td class="align-middle text-sm text-sx-text-2 whitespace-nowrap" [class.font-mono]="d?.mono" [class.text-[0.82rem]]="d?.mono" [style.textAlign]="d?.align ?? 'left'">{{ cell(s, k) }}</td>
+  }
+  }
+  }
+  <td class="align-middle text-sm font-medium text-center">
     <div class="flex items-center justify-center gap-1">
       <button
-        class="w-8 h-8 rounded-lg border-none bg-transparent text-[#94A3B8] cursor-pointer inline-flex items-center justify-center transition-colors hover:text-[#227CFF]"
+        class="w-8 h-8 rounded-lg border-none bg-transparent text-sx-text-3 cursor-pointer inline-flex items-center justify-center transition-colors hover:text-sx-primary"
         (click)="openDetail(s)" title="Ver detalle">
         <app-icon name="eye" svgClass="w-4 h-4" />
       </button>
@@ -99,280 +221,12 @@
   </td>
 </ng-template>
 
-<!-- Detail modal -->
-@if (viewingItem()) {
-<div
-  class="fixed inset-0 bg-black/55 backdrop-blur-[3px] flex items-center justify-center z-600 p-4 animate-[fade-in_150ms_ease]"
-  (click)="viewingItem.set(null)">
-  <div
-    class="bg-sx-surface border border-sx-border rounded-lg w-[min(92vw,660px)] min-[900px]:w-[min(75vw,820px)] max-h-[88vh] overflow-y-auto flex flex-col shadow-[0_24px_64px_rgba(15,23,42,0.18)] animate-[slide-down-in_200ms_ease-out]"
-    (click)="$event.stopPropagation()">
-
-    <div class="flex items-start gap-4 py-6 px-7 border-b border-sx-border sticky top-0 z-2 bg-sx-surface">
-      <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-        <div class="text-[1.05rem] font-bold text-sx-text leading-[1.2]">{{ viewingItem()!.userFullName }}</div>
-        <div class="text-[0.78rem] text-sx-text-3">{{ viewingItem()!.userEmail }}</div>
-        <div class="flex flex-wrap gap-1.5 mt-1.5">
-          <span [class]="typeBadgeClasses(viewingItem()!.serviceType)">
-            <app-icon [name]="typeIcon(viewingItem()!.serviceType)" svgClass="w-3.5 h-3.5" />
-            {{ viewingItem()!.serviceType }}
-          </span>
-          @if (viewingItem()!.tariffCode) {
-          <code
-            class="font-mono text-[0.7rem] font-bold text-sx-primary-text bg-sx-primary-bg py-0.75 px-2.5 rounded-lg border border-sx-border-2">{{ viewingItem()!.tariffCode }}</code>
-          }
-          <span [class]="statusBadgeClasses(viewingItem()!.status)">
-            {{ statusLabel(viewingItem()!.status) }}
-          </span>
-          @if (viewingItem()!.status === 'PendingIdentityVerification' || viewingItem()!.status === 'Pending') {
-          <span class="inline-flex items-center gap-1.5 text-[0.75rem] text-sx-text-3">
-            <app-icon name="information-circle" svgClass="w-4 h-4" />Pendiente de verificar identidad — todavía no se puede optimizar
-          </span>
-          }
-        </div>
-      </div>
-      @if (viewingItem()!.status === 'InProgress') {
-      <button
-        class="inline-flex items-center gap-2 py-2 px-3.5 rounded-lg border-none bg-sx-primary-btn text-white text-[0.8rem] font-semibold cursor-pointer transition-colors shrink-0 enabled:hover:bg-sx-primary disabled:opacity-60 disabled:cursor-not-allowed"
-        [disabled]="completingId() === viewingItem()!.id" (click)="completeSupply(viewingItem()!)"
-        title="Confirma que la comercializadora ya activó el cambio y lo deja facturable">
-        @if (completingId() === viewingItem()!.id) {
-        <app-basiko-loader [size]="14" [onColor]="true" /> Optimizando...
-        } @else {
-        <app-icon name="check-badge" svgClass="w-4 h-4" /> Marcar como optimizado
-        }
-      </button>
-      }
-      @if (viewingItem()!.status !== 'Cancelled') {
-      <button
-        class="inline-flex items-center gap-2 py-2 px-3.5 rounded-lg border border-sx-red bg-transparent text-sx-red text-[0.8rem] font-semibold cursor-pointer transition-colors shrink-0 enabled:hover:bg-sx-red-bg disabled:opacity-60 disabled:cursor-not-allowed"
-        [disabled]="cancellingId() === viewingItem()!.id" (click)="cancelSupply(viewingItem()!)"
-        title="Dar de baja este suministro">
-        @if (cancellingId() === viewingItem()!.id) {
-        <app-basiko-loader [size]="14" /> Dando de baja...
-        } @else {
-        <app-icon name="x-circle" svgClass="w-4 h-4" /> Dar de baja
-        }
-      </button>
-      }
-      <button
-        class="w-7.5 h-7.5 rounded-lg border border-sx-border bg-transparent text-sx-text-3 cursor-pointer flex items-center justify-center shrink-0 transition-all hover:text-sx-red hover:border-sx-red hover:bg-sx-red-bg"
-        (click)="viewingItem.set(null)"><app-icon name="x-mark" svgClass="w-4 h-4" /></button>
-    </div>
-    @if (completeError()) {
-    <div class="flex items-center gap-2 py-2.5 px-3 mx-7 mt-4 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.82rem]">
-      <app-icon name="exclamation-circle" svgClass="w-4 h-4" />{{ completeError() }}
-    </div>
-    }
-
-    <!-- Envío a comercializadora externa (ej. Gana) — nada si 404 (proveedor sin integración, el caso normal) -->
-    @if (loadingExternalSubmission()) {
-    <div class="flex items-center gap-2 py-2.5 px-3 mx-7 mt-4 rounded-lg bg-sx-surface-2 text-sx-text-3 text-[0.82rem]">
-      <app-basiko-loader [size]="14" /> Consultando estado de envío...
-    </div>
-    } @else if (externalSubmission(); as sub) {
-      @if (sub.status === 'Confirmed') {
-      <div class="flex items-center gap-2.5 py-2.5 px-3 mx-7 mt-4 rounded-lg bg-sx-green-bg border border-sx-green text-sx-green text-[0.82rem]">
-        <app-icon name="check-circle" svgClass="w-4 h-4" />
-        <span>Enviado a {{ sub.integrationCode }}{{ sub.externalContractNumber ? ' · contrato nº ' + sub.externalContractNumber : '' }}</span>
-      </div>
-      } @else if (sub.status === 'Failed') {
-      <div class="flex items-center gap-2.5 py-2.5 px-3 mx-7 mt-4 rounded-lg bg-sx-red-bg border border-sx-red text-sx-red text-[0.82rem] flex-wrap">
-        <app-icon name="exclamation-circle" svgClass="w-4 h-4 shrink-0" />
-        <span class="flex-1">No se pudo enviar a {{ sub.integrationCode }}{{ sub.errorMessage ? ': ' + sub.errorMessage : '' }}</span>
-        <button
-          class="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-sx-red bg-transparent text-sx-red text-[0.78rem] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
-          [disabled]="retryingExternalSubmission()" (click)="retryExternalSubmission()">
-          @if (retryingExternalSubmission()) {
-          <app-basiko-loader [size]="12" /> Reintentando...
-          } @else {
-          <app-icon name="arrow-path" svgClass="w-3.5 h-3.5" /> Reintentar
-          }
-        </button>
-      </div>
-      }
-    }
-
-    <!-- Estado de contrato en Gana — consulta en vivo manual, dispara un efecto secundario en el backend (ver TS) -->
-    <div class="flex items-center gap-2.5 py-2.5 px-3 mx-7 mt-4 rounded-lg bg-sx-surface-2 border border-sx-border text-[0.82rem] flex-wrap">
-      @if (loadingGanaContractStatus()) {
-      <app-basiko-loader [size]="14" />
-      <span class="text-sx-text-3">Consultando estado en Gana (puede tardar unos segundos)...</span>
-      } @else if (ganaContractStatus(); as g) {
-      <app-icon name="bolt" svgClass="w-4 h-4 text-sx-text-3 shrink-0" />
-      <span class="font-semibold text-sx-text">{{ g.statusName }}</span>
-      @if (!g.isSigned) {
-      <span [class]="ganaBadgeClasses('pending')">Pendiente de firma</span>
-      } @else if (!g.activatedAt) {
-      <span [class]="ganaBadgeClasses('signed')">Firmado, pendiente de activación</span>
-      } @else {
-      <span [class]="ganaBadgeClasses('active')">Activo desde {{ g.activatedAt | date:'dd/MM/yyyy' }}</span>
-      }
-      <button type="button"
-        class="ml-auto inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 text-[0.76rem] font-semibold cursor-pointer whitespace-nowrap hover:border-sx-primary hover:text-sx-primary"
-        (click)="checkGanaContractStatus()">
-        <app-icon name="arrow-path" svgClass="w-3.5 h-3.5" /> Actualizar
-      </button>
-      } @else if (ganaContractStatusChecked()) {
-      <app-icon name="information-circle" svgClass="w-4 h-4 text-sx-text-3 shrink-0" />
-      <span class="text-sx-text-3 flex-1">Sin información de Gana todavía</span>
-      <button type="button"
-        class="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-sx-border bg-transparent text-sx-text-2 text-[0.76rem] font-semibold cursor-pointer whitespace-nowrap hover:border-sx-primary hover:text-sx-primary"
-        (click)="checkGanaContractStatus()">
-        <app-icon name="arrow-path" svgClass="w-3.5 h-3.5" /> Reintentar
-      </button>
-      } @else {
-      <app-icon name="bolt" svgClass="w-4 h-4 text-sx-text-3 shrink-0" />
-      <span class="text-sx-text-3 flex-1">Estado de contrato en Gana</span>
-      <button type="button"
-        class="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border-none bg-sx-primary-btn text-white text-[0.78rem] font-semibold cursor-pointer whitespace-nowrap hover:bg-sx-primary"
-        (click)="checkGanaContractStatus()">
-        <app-icon name="magnifying-glass" svgClass="w-3.5 h-3.5" /> Consultar estado en Gana
-      </button>
-      }
-    </div>
-
-    <div class="py-6 px-7 pb-7 flex flex-col gap-6">
-
-      <div class="flex flex-wrap gap-px bg-sx-border border border-sx-border rounded-lg overflow-hidden">
-        <div class="flex-[1.5] min-w-45 flex items-center gap-3.5 py-4 px-6 bg-sx-green-bg">
-          <div
-            class="w-9.5 h-9.5 rounded-lg shrink-0 bg-[#16A34A]/15 text-sx-green flex items-center justify-center text-base">
-            <app-icon name="sparkles" svgClass="w-4 h-4" /></div>
-          <div class="flex flex-col gap-0.5">
-            <span class="text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3">Ahorro estimado</span>
-            <span class="text-[1.35rem] font-extrabold text-sx-green tracking-[-0.01em]">{{
-              viewingItem()!.estimatedSavings | currency:'EUR':'symbol':'1.2-2' }}</span>
-          </div>
-        </div>
-        <div class="flex-1 min-w-37.5 flex items-center gap-3 py-4 px-5 bg-sx-surface">
-          <div
-            class="w-9.5 h-9.5 rounded-lg shrink-0 bg-sx-primary-bg text-sx-primary flex items-center justify-center text-base">
-            <app-icon name="bolt" svgClass="w-4 h-4" /></div>
-          <div class="flex flex-col gap-0.5">
-            <span class="text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3">Tarifa contratada</span>
-            <span class="text-[0.9rem] font-bold text-sx-text">{{ viewingItem()!.serviceName }}</span>
-          </div>
-        </div>
-        <div class="flex-1 min-w-37.5 flex items-center gap-3 py-4 px-5 bg-sx-surface">
-          <div
-            class="w-9.5 h-9.5 rounded-lg shrink-0 bg-sx-surface-2 text-sx-text-2 flex items-center justify-center text-base">
-            <app-icon name="flag" svgClass="w-4 h-4" /></div>
-          <div class="flex flex-col gap-0.5">
-            <span class="text-[0.68rem] font-semibold uppercase tracking-wide text-sx-text-3">Origen</span>
-            <span
-              class="text-[0.75rem] font-semibold text-sx-primary-text bg-sx-primary-bg py-0.75 px-2.5 rounded-lg border border-sx-border-2 w-fit">{{
-              viewingItem()!.originFlow }}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-col gap-3.5">
-        <div class="text-[0.8rem] font-bold text-sx-text flex items-center gap-2">
-          <span
-            class="w-6 h-6 rounded-lg shrink-0 bg-sx-primary-bg text-sx-primary flex items-center justify-center"><app-icon name="user" svgClass="w-3 h-3" /></span> Titular
-        </div>
-        <div class="grid grid-cols-2 gap-2.5 min-[600px]:grid-cols-3">
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Nombre</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.holderName }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">DNI / NIF</span>
-            <code
-              class="text-[0.83rem] font-medium text-sx-text break-all font-mono">{{ viewingItem()!.holderDni }}</code>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Email</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.holderEmail }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Teléfono</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.holderPhone || '—'
-              }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border col-span-2">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">IBAN</span>
-            <code
-              class="text-[0.83rem] font-medium text-sx-text break-all font-mono">{{ viewingItem()!.holderIban || '—' }}</code>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">¿Usuario = titular?</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.isUserTheHolder ? 'Sí' :
-              'No' }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Tipo de alta</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.isHolderChange ?
-              'Cambio de titularidad' : 'Alta nueva' }}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-col gap-3.5">
-        <div class="text-[0.8rem] font-bold text-sx-text flex items-center gap-2">
-          <span
-            class="w-6 h-6 rounded-lg shrink-0 bg-sx-primary-bg text-sx-primary flex items-center justify-center"><app-icon name="map-pin" svgClass="w-3 h-3" /></span> Punto de suministro
-        </div>
-        <div class="grid grid-cols-2 gap-2.5 min-[600px]:grid-cols-3">
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border col-span-2">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">CUPS</span>
-            <code class="text-[0.83rem] font-medium text-sx-text break-all font-mono">{{ viewingItem()!.cups }}</code>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border col-span-2">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Calle</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.street }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Piso</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.floor || '—' }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Puerta</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.door || '—' }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">CP</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.postalCode }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Localidad</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.locality }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Provincia</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.province }}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-col gap-3.5">
-        <div class="text-[0.8rem] font-bold text-sx-text flex items-center gap-2">
-          <span
-            class="w-6 h-6 rounded-lg shrink-0 bg-sx-primary-bg text-sx-primary flex items-center justify-center"><app-icon name="information-circle" svgClass="w-3 h-3" /></span> Información del registro
-        </div>
-        <div class="grid grid-cols-2 gap-2.5 min-[600px]:grid-cols-3">
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Creado</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.createdAt |
-              date:'dd/MM/yyyy · HH:mm' }}</span>
-          </div>
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Actualizado</span>
-            <span class="text-[0.83rem] font-semibold text-sx-text break-all">{{ viewingItem()!.updatedAt |
-              date:'dd/MM/yyyy · HH:mm' }}</span>
-          </div>
-          @if (viewingItem()!.optimizedAt) {
-          <div class="flex flex-col gap-1 pb-2.5 border-b border-sx-border">
-            <span class="text-[0.66rem] font-semibold uppercase tracking-wide text-sx-text-3">Optimizado</span>
-            <span class="text-[0.83rem] font-semibold text-sx-green break-all">{{ viewingItem()!.optimizedAt |
-              date:'dd/MM/yyyy · HH:mm' }}</span>
-          </div>
-          }
-        </div>
-      </div>
-
-    </div>
-  </div>
-</div>
+<!-- Detalle del suministro -->
+@if (viewingItem(); as v) {
+<app-supply-detail [s]="v" [external]="externalSubmission()" [loadingExternal]="loadingExternalSubmission()"
+  [retrying]="retryingExternalSubmission()" [completing]="completingId() === v.id" [cancelling]="cancellingId() === v.id"
+  [error]="completeError()" (close)="viewingItem.set(null)" (complete)="completeSupply(v)" (cancel)="cancelSupply(v)"
+  (retry)="retryExternalSubmission()"
+  [ganaStatus]="ganaContractStatus()" [loadingGana]="loadingGanaContractStatus()" [ganaChecked]="ganaContractStatusChecked()"
+  (checkGana)="checkGanaContractStatus()" />
 }

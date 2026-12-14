@@ -1,0 +1,13 @@
+<form class="flex flex-col gap-4.5" (submit)="$event.preventDefault(); submitForm()">
+  <p class="text-[0.84rem] text-sx-text-2 m-0 -mt-1">La encontrarás en la factura actual o en el contrato vigente de este punto de suministro, en kW, para cada período de la tarifa elegida.</p>
+  <div class="grid grid-cols-2 gap-4 max-[480px]:grid-cols-1">
+    @for (label of periodLabels; let i = $index; track i) {
+    <div class="flex flex-col gap-[0.45rem]">
+      <label class="text-[0.82rem] font-semibold text-sx-text">Potencia contratada {{ label }} (kW) *</label>
+      <input type="text" inputmode="decimal" [class]="formInputClasses(!!errorFor(i))" [(ngModel)]="values[i]" [name]="'power-' + i" placeholder="4.600" />
+      @if (errorFor(i)) { <span class="text-[0.76rem] text-sx-red">{{ errorFor(i) }}</span> }
+    </div>
+    }
+  </div>
+  <button type="submit" class="sx-btn w-full mt-2">Continuar</button>
+</form>

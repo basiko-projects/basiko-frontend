@@ -1,0 +1,29 @@
+<button type="button" class="pill-select" [class.is-open]="open" [class.is-static]="!selectable" [disabled]="selectable && !interactive"
+  [attr.aria-label]="ariaLabel ? ariaLabel + ': ' + (current?.label ?? '') : null" [attr.aria-haspopup]="selectable ? 'menu' : null"
+  [attr.aria-expanded]="selectable ? open : null" [attr.tabindex]="selectable ? null : -1" (click)="toggle($event, pop)">
+  @if (loading) {
+  <app-basiko-loader [size]="10" />
+  } @else {
+  <span class="pill-select__dot" [style.background]="current?.color ?? '#94A3B8'"></span>
+  }
+  <span class="truncate">{{ current?.label ?? '—' }}</span>
+  @if (selectable) {
+  <app-icon name="chevron-down" svgClass="w-3 h-3" class="pill-select__chev flex" />
+  }
+</button>
+
+<p-popover #pop (onShow)="open = true" (onHide)="open = false">
+  <div class="ua-menu" role="menu">
+    @for (o of options; track o.value) {
+    <button type="button" role="menuitemradio" [attr.aria-checked]="o.value === value" class="ua-item pill-select__item"
+      [class.is-current]="o.value === value" (click)="pick(o, pop)">
+      <span class="pill-select__dot" [style.background]="o.color ?? '#94A3B8'"></span>
+      <span class="flex-1 min-w-0 flex flex-col">
+        <span>{{ o.label }}</span>
+        @if (o.hint) { <span class="text-[0.72rem] text-sx-text-3 leading-tight">{{ o.hint }}</span> }
+      </span>
+      @if (o.value === value) { <app-icon name="check" svgClass="w-4 h-4" class="flex text-sx-primary!" /> }
+    </button>
+    }
+  </div>
+</p-popover>
