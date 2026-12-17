@@ -24,6 +24,8 @@ export class SupplyDetail {
   @Input() external: ExternalSubmissionStatus | null = null;
   @Input() loadingExternal = false;
   @Input() retrying = false;
+  @Input() isAdmin = false;
+  @Input() forceRetrying = false;
   @Input() completing = false;
   @Input() cancelling = false;
   @Input() error = '';
@@ -37,6 +39,7 @@ export class SupplyDetail {
   @Output() complete = new EventEmitter<void>();
   @Output() cancel   = new EventEmitter<void>();
   @Output() retry    = new EventEmitter<void>();
+  @Output() forceRetry = new EventEmitter<void>();
   @Output() checkGana = new EventEmitter<void>();
 
   /** Pestaña activa del detalle */
