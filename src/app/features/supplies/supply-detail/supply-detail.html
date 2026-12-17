@@ -39,9 +39,16 @@
   </div>
   } @else if (external; as x) {
   @if (x.status === 'Confirmed') {
-  <div class="flex items-center gap-2 py-2.5 px-3.5 rounded-xl bg-sx-green-bg text-sx-green text-[0.82rem]">
+  <div class="flex items-center gap-2 py-2.5 px-3.5 rounded-xl bg-sx-green-bg text-sx-green text-[0.82rem] flex-wrap">
     <app-icon name="check-circle" svgClass="w-4 h-4 shrink-0" />
-    <span>Enviado a {{ x.integrationCode }}@if (x.externalContractNumber) { · contrato nº <span class="font-mono">{{ x.externalContractNumber }}</span> }</span>
+    <span class="flex-1">Enviado a {{ x.integrationCode }}@if (x.externalContractNumber) { · contrato nº <span class="font-mono">{{ x.externalContractNumber }}</span> }</span>
+    @if (isAdmin && !x.externalContractId) {
+    <button type="button" (click)="forceRetry.emit()" [disabled]="forceRetrying"
+      title="Usar si este envío quedó confirmado en falso (ej. se mandó en modo test) y Gana nunca creó el contrato real"
+      class="inline-flex items-center gap-1.5 h-7 px-3 rounded-full border border-sx-green bg-transparent text-sx-green text-[0.78rem] font-medium cursor-pointer disabled:opacity-60">
+      @if (forceRetrying) { <app-basiko-loader [size]="12" /> Reenviando… } @else { <app-icon name="arrow-path" svgClass="w-3.5 h-3.5" /> Forzar reenvío }
+    </button>
+    }
   </div>
   } @else if (x.status === 'Failed') {
   <div class="flex items-center gap-2 py-2.5 px-3.5 rounded-xl bg-sx-red-bg text-sx-red text-[0.82rem] flex-wrap">

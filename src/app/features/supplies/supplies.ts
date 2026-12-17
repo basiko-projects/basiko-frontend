@@ -20,6 +20,7 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { DataTableComponent, DataTableColumn } from '../../shared/components/data-table/data-table';
 import { SupplyDetail } from './supply-detail/supply-detail';
+import { ReassignOwnerDialogComponent } from './reassign-owner-dialog/reassign-owner-dialog';
 import { BasikoLoader } from '../../shared/components/basiko-loader/basiko-loader';
 import { Icon, IconName } from '../../shared/components/icon/icon';
 
@@ -31,7 +32,7 @@ import { PillSelect, PillOption } from '../../shared/components/pill-select/pill
   imports: [
     FormsModule,
     SelectModule, DatePickerModule, TooltipModule, ButtonModule, PopoverModule, ConfirmDialogModule, ToastModule,
-    DataTableComponent, BasikoLoader, Icon, RouterLink, SupplyDetail, PillSelect,
+    DataTableComponent, BasikoLoader, Icon, RouterLink, SupplyDetail, PillSelect, ReassignOwnerDialogComponent,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './supplies.html',
@@ -263,10 +264,12 @@ export class SuppliesComponent implements OnInit {
   completingId  = signal<string | null>(null);
   completeError = signal('');
   cancellingId  = signal<string | null>(null);
+  reassigningOwnerOf = signal<Supply | null>(null);
 
   externalSubmission        = signal<ExternalSubmissionStatus | null>(null);
   loadingExternalSubmission = signal(false);
   retryingExternalSubmission = signal(false);
+  forceRetryingExternalSubmission = signal(false);
 
   /** Estado de contrato en Gana — consulta manual, no se dispara sola al abrir el detalle */
   ganaContractStatus        = signal<GanaExternalContractStatus | null>(null);
@@ -372,6 +375,26 @@ export class SuppliesComponent implements OnInit {
       error: (e) => {
         this.retryingExternalSubmission.set(false);
         this.msg.add({ severity: 'error', summary: 'Error', detail: e?.error?.message ?? 'No se pudo reintentar el envío.' });
+      },
+    });
+  }
+
+  /** POST /api/supplies/{id}/external-submission/force-retry — solo Admin; reenvía sin importar el estado previo
+   *  (ej. "Confirmed" en falso por contratoTest=true). Si el supply estaba Cancelled, el backend lo reactiva —
+   *  por eso refrescamos la fila entera, no solo externalSubmission. */
+  forceRetryExternalSubmission() {
+    const s = this.viewingItem();
+    if (!s || this.forceRetryingExternalSubmission()) return;
+    this.forceRetryingExternalSubmission.set(true);
+    this.svc.forceRetryExternalSubmission(s.id).subscribe({
+      next: res => {
+        this.externalSubmission.set(res);
+        this.forceRetryingExternalSubmission.set(false);
+        this.refreshViewingSupply(s.id);
+      },
+      error: (e) => {
+        this.forceRetryingExternalSubmission.set(false);
+        this.msg.add({ severity: 'error', summary: 'Error', detail: e?.error?.message ?? 'No se pudo forzar el reenvío.' });
       },
     });
   }
@@ -489,6 +512,16 @@ export class SuppliesComponent implements OnInit {
         this.completeError.set(e?.error?.message ?? 'No se pudo optimizar el suministro. Inténtalo de nuevo.');
       },
     });
+  }
+
+  /** Solo Admin: abre el diálogo para corregir a qué Collaborator/Agency pertenece el suministro */
+  openReassignOwner(s: Supply) { this.reassigningOwnerOf.set(s); }
+
+  onOwnerReassigned() {
+    const s = this.reassigningOwnerOf();
+    this.reassigningOwnerOf.set(null);
+    this.msg.add({ severity: 'success', summary: 'Suministro reasignado', detail: s ? `${s.holderName} fue reasignado.` : undefined });
+    this.load();
   }
 
   /** POST /api/supplies/{id}/cancel — Admin, o el Collaborator dueño; funciona en cualquier estado salvo ya cancelado */

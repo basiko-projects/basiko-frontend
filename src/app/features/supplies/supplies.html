@@ -217,16 +217,28 @@
         (click)="openDetail(s)" title="Ver detalle">
         <app-icon name="eye" svgClass="w-4 h-4" />
       </button>
+      @if (isAdmin) {
+      <button
+        class="w-8 h-8 rounded-lg border-none bg-transparent text-sx-text-3 cursor-pointer inline-flex items-center justify-center transition-colors hover:text-sx-primary"
+        (click)="openReassignOwner(s)" title="Reasignar colaborador/agencia">
+        <app-icon name="users" svgClass="w-4 h-4" />
+      </button>
+      }
     </div>
   </td>
 </ng-template>
+
+@if (reassigningOwnerOf(); as r) {
+<app-reassign-owner-dialog [supply]="r" (saved)="onOwnerReassigned()" (cancelled)="reassigningOwnerOf.set(null)" />
+}
 
 <!-- Detalle del suministro -->
 @if (viewingItem(); as v) {
 <app-supply-detail [s]="v" [external]="externalSubmission()" [loadingExternal]="loadingExternalSubmission()"
   [retrying]="retryingExternalSubmission()" [completing]="completingId() === v.id" [cancelling]="cancellingId() === v.id"
   [error]="completeError()" (close)="viewingItem.set(null)" (complete)="completeSupply(v)" (cancel)="cancelSupply(v)"
-  (retry)="retryExternalSubmission()"
+  (retry)="retryExternalSubmission()" [isAdmin]="isAdmin" [forceRetrying]="forceRetryingExternalSubmission()"
+  (forceRetry)="forceRetryExternalSubmission()"
   [ganaStatus]="ganaContractStatus()" [loadingGana]="loadingGanaContractStatus()" [ganaChecked]="ganaContractStatusChecked()"
   (checkGana)="checkGanaContractStatus()" />
 }
