@@ -22,7 +22,7 @@
 
 <!-- Shared table -->
 <app-data-table title="Usuarios" subtitle="Todos los usuarios registrados en la plataforma" [columns]="tableColumns"
-  [rows]="items" [total]="total" [page]="page" [pageSize]="pageSize" [loading]="loading()" [rowTemplate]="rowTpl"
+  [rows]="displayRows" [total]="total" [page]="page" [pageSize]="pageSize" [loading]="loading()" [rowTemplate]="rowTpl"
   emptyMessage="Todavía no hay usuarios" emptyFilteredMessage="Ningún usuario coincide con la búsqueda o los filtros" (pageChange)="onPageChange($event)"
   (pageSizeChange)="onPageSizeChange($event)"
   (filterIconClick)="onFilterIconClick($event, rolPop, estadoPop, verificadoPop)">
@@ -34,7 +34,7 @@
   @if (menuUser(); as m) {
   <div class="ua-menu">
     <button class="ua-item" (click)="openEdit(m); actMenu.hide()"><app-icon name="pencil" svgClass="w-4 h-4" /> Editar usuario</button>
-    @if (m.role === 'Collaborator') {
+    @if (m.role === 'Collaborator' || m.role === 'Agency') {
     <button class="ua-item" (click)="openFiscalProfile(m); actMenu.hide()"><app-icon name="identification" svgClass="w-4 h-4" /> Datos fiscales</button>
     <button class="ua-item" (click)="openBilling(m); actMenu.hide()"><app-icon name="document-text" svgClass="w-4 h-4" /> Ver facturación</button>
     }
@@ -74,31 +74,51 @@
 
 <!-- Row template -->
 <ng-template #rowTpl let-u>
-  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12">
-    <div class="flex items-center gap-3 min-w-0">
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12" [class.bg-sx-surface-2]="u._isChild">
+    <div class="flex items-center gap-2 min-w-0" [class.pl-8]="u._isChild">
+      @if (!u._isChild && u.role === 'Collaborator') {
+      <button type="button" class="w-6 h-6 rounded-md shrink-0 border-none bg-transparent text-sx-text-3 cursor-pointer inline-flex items-center justify-center transition-colors hover:bg-sx-surface-2 hover:text-sx-primary"
+        (click)="toggleExpand(u)" [attr.aria-label]="expandedIds().has(u.id) ? 'Contraer agencias' : 'Desplegar agencias'" [attr.aria-expanded]="expandedIds().has(u.id)">
+        @if (loadingChildrenIds().has(u.id)) {
+        <app-basiko-loader [size]="12" />
+        } @else {
+        <app-icon name="chevron-right" svgClass="w-3.5 h-3.5 transition-transform duration-200" [class.rotate-90]="expandedIds().has(u.id)" />
+        }
+      </button>
+      } @else if (!u._isChild) {
+      <span class="w-6 h-6 shrink-0"></span>
+      }
+      @if (u._empty) {
+      <span class="text-[0.82rem] text-sx-text-3 italic">Sin agencias</span>
+      } @else {
       <span class="dt-avatar bg-sx-surface-2 text-sx-text-2">{{ u.fullName | initials }}</span>
       <div class="flex flex-col gap-0.5 min-w-0">
         <span class="font-medium text-sm text-sx-text">{{ u.fullName }}</span>
         <span class="text-[0.73rem] text-sx-text-3">{{ u.email }}</span>
       </div>
+      }
     </div>
   </td>
-  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2 tabular-nums">{{ u.phone ||
+  @if (u._empty) {
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 bg-sx-surface-2" colspan="6"></td>
+  } @else {
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2 tabular-nums" [class.bg-sx-surface-2]="u._isChild">{{ u.phone ||
     '—' }}</td>
-  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center" [class.bg-sx-surface-2]="u._isChild">
     <app-pill-select [value]="u.role" [options]="roleOpts" ariaLabel="Rol" [loading]="roleSavingId() === u.id" (changed)="onRoleChange(u, $event)" />
   </td>
-  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center" [class.bg-sx-surface-2]="u._isChild">
     <span class="dt-dot" [class]="u.isActive ? 'is-green' : 'is-red'">{{ u.isActive ? 'Activo' : 'Inactivo' }}</span>
   </td>
-  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center" [class.bg-sx-surface-2]="u._isChild">
     <span class="dt-dot" [class]="u.isVerified ? 'is-green' : 'is-amber'">{{ u.isVerified ? 'Verificado' : 'Pendiente' }}</span>
   </td>
-  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2">{{ u.createdAt |
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-[0.83rem] text-sx-text-2" [class.bg-sx-surface-2]="u._isChild">{{ u.createdAt |
     date:'dd/MM/yy' }}</td>
-  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center">
+  <td class="py-3.5 px-6 align-middle first:pl-12 last:pr-12 text-center" [class.bg-sx-surface-2]="u._isChild">
     <button class="dt-act" [class.is-open]="menuUser()?.id === u.id" (click)="openMenu($event, u, actMenu)" aria-label="Más acciones">
       <app-icon name="ellipsis-horizontal" svgClass="w-5 h-5" />
     </button>
   </td>
+  }
 </ng-template>

@@ -32,6 +32,8 @@ export interface UserFilters {
   isVerified?: boolean;
   page?:       number;
   pageSize?:   number;
+  /** Solo Admin — trae las Agencies de este Collaborator puntual (al desplegarlo en la tabla) */
+  parentCollaboratorId?: string;
 }
 
 export interface CreateUserDto {

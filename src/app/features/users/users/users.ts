@@ -19,17 +19,22 @@ import { FiscalProfileDialogService } from '../../../shared/services/fiscal-prof
 import { BillingContextService } from '../../../shared/services/billing-context.service';
 import { CommissionRatesDialogComponent } from '../../../shared/components/commission-rates-dialog/commission-rates-dialog';
 import { Icon } from '../../../shared/components/icon/icon';
+import { BasikoLoader } from '../../../shared/components/basiko-loader/basiko-loader';
 
 import { InitialsPipe } from '../../../shared/utils/initials.pipe';
 import { PillSelect } from '../../../shared/components/pill-select/pill-select';
 
+/** Fila de la tabla plana que ve el template — una Agency con padre se agrega acá cuando su
+ *  Collaborator está desplegado; _empty marca el placeholder cuando no tiene ninguna. */
+type DisplayUser = UserItem & { _isChild?: boolean; _empty?: boolean };
+
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [InitialsPipe, 
+  imports: [InitialsPipe,
     DatePipe, FormsModule,
     ButtonModule, TagModule, SelectModule, TooltipModule, ToastModule, ConfirmDialogModule, PopoverModule,
-    UserFormComponent, DataTableComponent, PillSelect, CommissionRatesDialogComponent, Icon,
+    UserFormComponent, DataTableComponent, PillSelect, CommissionRatesDialogComponent, Icon, BasikoLoader,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './users.html',
@@ -51,6 +56,68 @@ export class UsersComponent implements OnInit {
   page          = 1;
   pageSize      = 10;
   commissionTarget = signal<UserItem | null>(null);
+
+  /** Agencies desplegadas bajo su Collaborator — solo Admin, se piden recién al desplegar (lazy). */
+  expandedIds       = signal<Set<string>>(new Set());
+  loadingChildrenIds = signal<Set<string>>(new Set());
+  childrenByParent  = signal<Map<string, UserItem[]>>(new Map());
+
+  /** Tabla plana real que renderiza el template: items + las Agencies de cada Collaborator desplegado,
+   *  intercaladas justo debajo de su fila. */
+  get displayRows(): DisplayUser[] {
+    const expanded = this.expandedIds();
+    if (expanded.size === 0) return this.items;
+
+    const children = this.childrenByParent();
+    const rows: DisplayUser[] = [];
+    for (const u of this.items) {
+      rows.push(u);
+      if (u.role !== 'Collaborator' || !expanded.has(u.id)) continue;
+
+      const kids = children.get(u.id);
+      if (!kids) continue; // todavía cargando
+      if (kids.length === 0) {
+        rows.push({ ...u, id: `${u.id}__empty`, _isChild: true, _empty: true });
+      } else {
+        for (const k of kids) rows.push({ ...k, _isChild: true });
+      }
+    }
+    return rows;
+  }
+
+  toggleExpand(u: UserItem) {
+    if (u.role !== 'Collaborator') return;
+    const expanded = new Set(this.expandedIds());
+    if (expanded.has(u.id)) {
+      expanded.delete(u.id);
+      this.expandedIds.set(expanded);
+      return;
+    }
+    expanded.add(u.id);
+    this.expandedIds.set(expanded);
+
+    if (this.childrenByParent().has(u.id)) return; // ya cargadas
+    const loading = new Set(this.loadingChildrenIds());
+    loading.add(u.id);
+    this.loadingChildrenIds.set(loading);
+
+    this.svc.getAll({ parentCollaboratorId: u.id, pageSize: 100 }).pipe(
+      finalize(() => {
+        const l = new Set(this.loadingChildrenIds());
+        l.delete(u.id);
+        this.loadingChildrenIds.set(l);
+      }),
+    ).subscribe({
+      next: r => {
+        const map = new Map(this.childrenByParent());
+        map.set(u.id, r.items ?? []);
+        this.childrenByParent.set(map);
+      },
+      error: () => {
+        this.msg.add({ severity: 'error', summary: 'Error', detail: `No se pudieron cargar las agencias de ${u.fullName}.` });
+      },
+    });
+  }
 
   /** Usuario cuyo menú de acciones está abierto */
   menuUser = signal<UserItem | null>(null);
@@ -98,6 +165,10 @@ export class UsersComponent implements OnInit {
   load() {
     this.loading.set(true);
     this.loadError = '';
+    // La lista cambia (página, filtro, alta/baja) — las agencias ya desplegadas podrían haber
+    // quedado desactualizadas, mejor recargarlas si se vuelven a desplegar.
+    this.expandedIds.set(new Set());
+    this.childrenByParent.set(new Map());
     this.svc.getAll({
       page:       this.page,
       pageSize:   this.pageSize,
