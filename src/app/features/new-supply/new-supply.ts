@@ -495,29 +495,15 @@ export class NewSupplyComponent implements OnDestroy {
     this.showInvoiceModal.set(false);
   }
 
-  /** Con cambio de titular no tiene sentido prefillear con los datos del titular anterior leídos de la factura —
-   *  se completan a mano. Sin cambio sí se mantiene el prefill de OCR ya cargado al subir la factura. */
-  selectOwnership(type: OwnershipChange) {
-    this.ownershipType.set(type);
-    if (type === 'with-change') {
-      this.holderPrefill.set(null);
-      this.aiHolderValues.set(null);
-    }
-  }
-
-  /** Click en "Continuar" dentro del modal de titularidad — confirma la selección hecha con las tarjetas */
-  confirmOwnership() {
-    const type = this.pendingOwnership();
-    if (!type) return;
-    this.selectOwnership(type);
-    this.pendingOwnership.set(null);
-  }
-
-  /** Si no hay suministro activo (alta nueva) no existe un "titular anterior" con quien compararse — se salta la
-   *  modal de titularidad directamente y se fija 'without-change' (sin cambio, sin pedir DNI de titular anterior) */
-  selectHasActiveSupply(value: boolean) {
-    this.hasActiveSupply.set(value);
-    this.ownershipType.set(value ? null : 'without-change');
+  /** Con cambio de titular, el nombre y DNI leídos de la factura son del titular ANTERIOR, no del nuevo — no
+   *  tiene sentido prefillear con ellos los campos del nuevo titular. Lo único reutilizable es el DNI, que pasa
+   *  a "DNI titular anterior". Sin cambio sí se mantiene el prefill de OCR ya cargado al subir la factura. */
+  private applyOwnershipPrefill(type: OwnershipChange) {
+    if (type !== 'with-change') return;
+    const { luz, gas, internet } = this.extractResult()?.ocrData ?? {};
+    const previousHolderDni = (luz ?? gas ?? internet)?.titular?.dni ?? '';
+    this.holderPrefill.set({ previousHolderDni });
+    this.aiHolderValues.set(previousHolderDni ? { previousHolderDni } : null);
   }
 
   /** Pantalla única de titularidad: «¿hay suministro hoy?» va marcado por defecto (null cuenta como sí) */
@@ -527,15 +513,9 @@ export class NewSupplyComponent implements OnDestroy {
     const light = this.hasLightNow();
     if (light && !this.pendingOwnership()) return;
     this.hasActiveSupply.set(light);
-    this.ownershipType.set(light ? this.pendingOwnership() : 'without-change');
-  }
-
-  /** Click en "Continuar" dentro del modal de "¿tiene suministro activo?" — confirma la selección hecha con las tarjetas */
-  confirmHasActiveSupply() {
-    const value = this.pendingHasActiveSupply();
-    if (value === null) return;
-    this.selectHasActiveSupply(value);
-    this.pendingHasActiveSupply.set(null);
+    const type = light ? this.pendingOwnership() : 'without-change';
+    this.ownershipType.set(type);
+    this.applyOwnershipPrefill(type);
   }
 
   onInvoiceFileSelect(event: Event) {

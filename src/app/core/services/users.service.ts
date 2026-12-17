@@ -17,6 +17,7 @@ export class UsersService {
     if (filters?.isVerified !== undefined)          params = params.set('isVerified', filters.isVerified);
     if (filters?.page)                              params = params.set('page',       filters.page);
     if (filters?.pageSize)                          params = params.set('pageSize',   filters.pageSize);
+    if (filters?.parentCollaboratorId)              params = params.set('parentCollaboratorId', filters.parentCollaboratorId);
     return this.http.get<UsersPagedResponse>(this.url, { params });
   }
 
