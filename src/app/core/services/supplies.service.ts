@@ -79,6 +79,19 @@ export class SuppliesService {
     return this.http.post<ExternalSubmissionStatus>(`${this.url}/${id}/external-submission/retry`, null);
   }
 
+  /** POST /api/supplies/{id}/external-submission/force-retry — solo Admin; reenvía sin importar el estado previo
+   *  (ej. quedó "Confirmed" porque se mandó con contratoTest=true y Gana nunca lo creó de verdad). Si el supply
+   *  estaba Cancelled por error, el backend lo reactiva solo antes de reenviar. */
+  forceRetryExternalSubmission(id: string): Observable<ExternalSubmissionStatus> {
+    return this.http.post<ExternalSubmissionStatus>(`${this.url}/${id}/external-submission/force-retry`, null);
+  }
+
+  /** PUT /api/supplies/{id}/owner — solo Admin; reasigna a qué Collaborator/Agency pertenece el suministro
+   *  (ej. el admin lo dio de alta a su propio nombre y hay que corregirlo). No toca comisión ni ningún otro dato. */
+  reassignOwner(id: string, newUserId: string): Observable<void> {
+    return this.http.put<void>(`${this.url}/${id}/owner`, { newUserId });
+  }
+
   /** GET /api/supplies/{id}/external-contract-status — consulta en vivo contra el dashboard interno de Gana (login +
    *  búsqueda paginada, lenta). Solo se dispara manualmente desde el detalle de un suministro, nunca en el listado.
    *  404 = sin información todavía (caso normal, no error). */
